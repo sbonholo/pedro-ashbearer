@@ -1574,7 +1574,7 @@
       const k = 1 / Math.sqrt(hx * hx + hz * hz + 4 * CELL * CELL), idx = (j * g.nx + i) * 3;
       nor[idx] = -hx * k; nor[idx + 1] = 2 * CELL * k; nor[idx + 2] = -hz * k;
     }
-    const mat = terrainMaterial(act, AB.quality.settings.tier !== 'high');
+    const mat = terrainMaterial(act, AB.quality.settings.tier === 'low');   // v5: MEDIUM gets the full terrain shader too
     mat.vertexColors = true;
     const root = new T.Group(); root.name = 'terrain';
     const TS = 48;

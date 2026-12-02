@@ -203,12 +203,12 @@ AB.store = {
   const TIERS = {
     high:   { tier: 'high',   shadows: true, shadowMapSize: 2048, foliageShadows: true,  bloom: true,  grass: 24000, pixelRatio: 2,   msaa: 2, particles: 1.0,  drawDistance: 320, detail: 1.0, sharpen: 0.7, texDetail: 0.65 },
     medium: { tier: 'medium', shadows: true, shadowMapSize: 1024, foliageShadows: true,  bloom: true,  grass: 12000, pixelRatio: 1.5, msaa: 2, particles: 0.7,  drawDistance: 240, detail: 0.75, sharpen: 0.5, texDetail: 0.5 },
-    low:    { tier: 'low',    shadows: true, shadowMapSize: 1024, foliageShadows: false, bloom: false, grass: 4000,  pixelRatio: 1,   msaa: 0, particles: 0.45, drawDistance: 180, detail: 0.5, sharpen: 0.3, texDetail: 0 }
+    low:    { tier: 'low',    shadows: true, shadowMapSize: 1024, foliageShadows: false, bloom: false, grass: 4000,  pixelRatio: 1,   msaa: 0, particles: 0.45, drawDistance: 180, detail: 0.5, sharpen: 0.45, texDetail: 0 }
   };
   const ORDER = ['low', 'medium', 'high'];
   // First-launch auto preset: phones and low-end / software GPUs -> low, tablets -> medium, others -> high.
   // Detected once and remembered (AUTO_KEY); the in-game fps measurement can still step it down.
-  const AUTO_KEY = 'ashbearer_v3_autotier';
+  const AUTO_KEY = 'ashbearer_v5_autotier';   // v5: re-detect (phones were all sent to LOW before)
   function detectTier() {
     let coarse = false, phone = false, gpu = '';
     try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { /* ignore */ }
@@ -225,6 +225,10 @@ AB.store = {
     } catch (e) { /* ignore */ }
     const weakGpu = /swiftshader|llvmpipe|softpipe|software|basic render|mali-[2-4]|mali-t|adreno \(tm\) [2-5]\d\d|powervr|sgx|videocore|intel.*(hd graphics [2-5]\d{2,3}|gma)/i.test(gpu);
     const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
+    // v5: modern phones and tablets (Apple GPU, recent Adreno / Mali-G / Immortalis / Xclipse) get MEDIUM, sharp at
+    // 1.5x+ with full terrain detail; dynamic resolution keeps the frame rate up if a scene gets heavy
+    const strongMobile = /apple gpu|apple m\d|adreno \(tm\) [6-9]\d\d|mali-g(7|[1-9]\d\d)|immortalis|xclipse/i.test(gpu) || (/iPhone|iPad/i.test(navigator.userAgent || '') && !weakGpu);
+    if (phone && strongMobile && !weakGpu && mem > 2) return 'medium';
     if (phone || weakGpu || mem <= 2 || cores <= 2) return 'low';
     if (coarse || mem <= 4 || cores <= 4) return 'medium';
     return 'high';
@@ -236,7 +240,12 @@ AB.store = {
   // v5 dynamic resolution: every second, compare the real frame rate with the target and nudge the render scale
   // (down fast when slow, up slowly when there is headroom). Keeps play smooth on any GPU; the sharpen pass hides
   // most of the softness. The tier step-down above still runs when even the lowest scale is too slow.
-  const dyn = { t: 0, n: 0, cool: 3, scale: 1, MIN: 0.6, TARGET: 55 };
+  const dyn = { t: 0, n: 0, cool: 3, scale: 1, TARGET: 55 };
+  // limits of the render scale for the current tier: never below 1 device pixel per CSS pixel (or the tier's own
+  // ratio if that is lower), never above the screen's real density (max 2); with headroom a MEDIUM phone climbs to 2x
+  const dynBase = () => Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, AB.quality.settings.pixelRatio, 2);
+  const dynMin = () => Math.min(1, 1.2 / dynBase());
+  const dynMax = () => Math.max(1, Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2) / dynBase());
   AB.quality = {
     TIERS,
     tier: startTier,
@@ -267,8 +276,10 @@ AB.store = {
           const fps = dyn.n / dyn.t, prev = dyn.scale;
           dyn.t = 0; dyn.n = 0;
           if (dyn.cool <= 0) {
-            if (fps < dyn.TARGET - 3 && dyn.scale > dyn.MIN) { dyn.scale = Math.max(dyn.MIN, dyn.scale * (fps < 35 ? 0.82 : 0.9)); dyn.cool = 1.5; }
-            else if (fps > dyn.TARGET + 3.5 && dyn.scale < 1) { dyn.scale = Math.min(1, dyn.scale * 1.07); dyn.cool = 4; }
+            const lo = dynMin(), hi = dynMax();
+            if (fps < dyn.TARGET - 3 && dyn.scale > lo) { dyn.scale = Math.max(lo, dyn.scale * (fps < 35 ? 0.82 : 0.9)); dyn.cool = 1.5; }
+            else if (fps > dyn.TARGET + 3.5 && dyn.scale < hi) { dyn.scale = Math.min(hi, dyn.scale * 1.08); dyn.cool = 4; }
+            else if (dyn.scale > hi || dyn.scale < lo) dyn.scale = Math.min(hi, Math.max(lo, dyn.scale));
             if (dyn.scale !== prev && AB.core && AB.core.resize) AB.core.resize();
           }
         }
@@ -290,7 +301,7 @@ AB.store = {
         meas.on = true; meas.t = 0; meas.frames = 0;
         return;
       }
-      if (fps < floor && i > 0) {
+      if (fps < floor && i > 0 && (!AB.quality.dynamic || dyn.scale <= dynMin() + 0.01)) {
         AB.quality.set(ORDER[i - 1]);
         if (++meas.rounds < 2) { meas.on = true; meas.t = 0; meas.frames = 0; }
       }
@@ -764,7 +775,7 @@ AB.store = {
       // portrait phones: keep ~37 deg of horizontal view (a fixed 52 deg vertical FOV is a 25 deg slit at 390x844)
       if (AB.cam) { const a = w / h; AB.cam.baseFov = a < 1 ? Math.min(74, 2 * Math.atan(Math.tan(26 * Math.PI / 180) / Math.sqrt(a)) * 180 / Math.PI) : 52; }
       if (!AB.renderer) return;
-      const pr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, AB.quality.settings.pixelRatio, 2) * (AB.quality.renderScale || 1));
+      const pr = Math.max(0.75, Math.min(2, Math.min(window.devicePixelRatio || 1, AB.quality.settings.pixelRatio, 2) * (AB.quality.renderScale || 1)));
       AB.renderer.setPixelRatio(pr);
       AB.renderer.setSize(w, h, false);
       core.canvas.style.width = w + 'px';
