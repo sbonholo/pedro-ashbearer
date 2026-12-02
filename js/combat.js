@@ -96,17 +96,18 @@
   const HEIGHT = { wren: 1.32, ysolde: 1.74, brakka: 1.8, neve: 1.68, maddoc: 1.76, rook: 1.8, tamsin: 1.64 };
   // enemy body by content glyph: speed m/s, reach m, radius m, height m, ranged (m) = default to projectiles,
   // float = hovers, pack = flanks from behind, mass = knockback resistance
+  // v5: monsters are bigger and heavier (body, reach and collision radius grow together so hits still line up)
   const GLYPH = {
-    hound: { speed: 6.4, reach: 1.8, r: 0.55, h: 1.0, pack: true, mass: 0.8 }, beast: { speed: 5.8, reach: 2.0, r: 0.7, h: 1.3, pack: true, mass: 1.1 },
-    bandit: { speed: 4.4, reach: 2.0, r: 0.4, h: 1.75, mass: 1 }, soldier: { speed: 4.0, reach: 2.7, r: 0.45, h: 1.85, mass: 1.3 },
-    cultist: { speed: 3.8, reach: 2.0, r: 0.4, h: 1.75, ranged: 12, mass: 0.9 }, priest: { speed: 3.4, reach: 2.0, r: 0.45, h: 1.8, ranged: 13, mass: 1 },
-    herald: { speed: 3.6, reach: 2.6, r: 0.5, h: 2.0, ranged: 13, mass: 1.2 }, ghoul: { speed: 4.6, reach: 1.9, r: 0.45, h: 1.5, mass: 0.9 },
-    troll: { speed: 3.4, reach: 3.1, r: 0.9, h: 3.0, mass: 4 }, spider: { speed: 5.3, reach: 2.0, r: 0.7, h: 0.9, ranged: 10, pack: true, mass: 0.9 },
-    lurker: { speed: 3.3, reach: 3.3, r: 0.7, h: 1.6, mass: 2 }, wyrm: { speed: 4.0, reach: 3.4, r: 1.0, h: 1.6, mass: 3 },
-    sentinel: { speed: 3.0, reach: 2.9, r: 0.7, h: 2.4, mass: 4 }, wraith: { speed: 4.2, reach: 2.2, r: 0.45, h: 2.0, ranged: 12, float: true, mass: 0.7 },
-    shade: { speed: 4.4, reach: 2.0, r: 0.4, h: 1.9, ranged: 12, float: true, mass: 0.6 }, swarm: { speed: 4.9, reach: 2.4, r: 0.9, h: 1.6, float: true, mass: 0.5 }
+    hound: { speed: 6.4, reach: 2.1, r: 0.68, h: 1.35, pack: true, mass: 1.1 }, beast: { speed: 5.8, reach: 2.4, r: 0.88, h: 1.75, pack: true, mass: 1.6 },
+    bandit: { speed: 4.4, reach: 2.1, r: 0.44, h: 1.95, mass: 1.2 }, soldier: { speed: 4.0, reach: 2.8, r: 0.5, h: 2.05, mass: 1.6 },
+    cultist: { speed: 3.8, reach: 2.0, r: 0.4, h: 1.85, ranged: 12, mass: 0.9 }, priest: { speed: 3.4, reach: 2.0, r: 0.45, h: 1.95, ranged: 13, mass: 1.1 },
+    herald: { speed: 3.6, reach: 2.8, r: 0.55, h: 2.3, ranged: 13, mass: 1.5 }, ghoul: { speed: 4.6, reach: 2.1, r: 0.5, h: 1.85, mass: 1.1 },
+    troll: { speed: 3.4, reach: 3.7, r: 1.1, h: 3.8, mass: 5.5 }, spider: { speed: 5.3, reach: 2.4, r: 0.95, h: 1.35, ranged: 10, pack: true, mass: 1.3 },
+    lurker: { speed: 3.3, reach: 3.8, r: 0.9, h: 2.1, mass: 2.6 }, wyrm: { speed: 4.0, reach: 4.0, r: 1.3, h: 2.2, mass: 4 },
+    sentinel: { speed: 3.0, reach: 3.4, r: 0.88, h: 3.0, mass: 5 }, wraith: { speed: 4.2, reach: 2.5, r: 0.5, h: 2.5, ranged: 12, float: true, mass: 0.8 },
+    shade: { speed: 4.4, reach: 2.2, r: 0.45, h: 2.3, ranged: 12, float: true, mass: 0.7 }, swarm: { speed: 4.9, reach: 2.4, r: 0.9, h: 1.6, float: true, mass: 0.5 }
   };
-  const TIER_SCALE = { normal: 1, elite: 1.25, boss: 1.9 };
+  const TIER_SCALE = { normal: 1, elite: 1.3, boss: 1.9 };
 
   // Intent overrides by 'enemyId:intentId' (the rest is derived from the content effects + glyph, see intentSpec).
   //   s shape melee|aoe|proj|cast (threat kind for vfx) · mv lunge|pounce|charge|hook|cone|emerge|swarm|self|each|ring|lob

@@ -109,7 +109,7 @@
       plate(x, y, i, o) {
         const scr = Math.pow(1 - Math.min(1, (w5.f2[i] - w5.f1[i]) * 20), 3);
         o[0] = brushed[i] * 0.15 + n8[i] * 0.25 - scr * 0.25; const a = 0.84 + (n16[i] - 0.5) * 0.12 + scr * 0.1;
-        o[1] = o[2] = o[3] = a; o[4] = 0.26 + n16[i] * 0.16 + brushed[i] * 0.08 + scr * 0.1; o[5] = 1;
+        o[1] = o[2] = o[3] = a; o[4] = 0.2 + n16[i] * 0.14 + brushed[i] * 0.07 + scr * 0.12; o[5] = 1;
       },
       bronze(x, y, i, o) {
         const p = sstep(0.55, 0.75, n16[i] * 0.6 + n32[i] * 0.4);
@@ -949,6 +949,12 @@
       const g = new T.SphereGeometry(1, 12, 6, 0, TAU, 0, PI * 0.5);
       B.add(g, M(s * (P.shX + 0.005 * k), P.shY + 0.012 * k, -0.005 * k, 0, 0, s * -0.35, 0.085 * k * (S.scale || 1), 0.07 * k * (S.scale || 1), 0.085 * k * (S.scale || 1)), { c: S.c, tile: S.tile || 'plate', w: [['upperarm_' + sd, 0.65], ['chest', 0.35]], glow: S.glow });
       if (S.rim) torus(B, null, 1, 0.08, M(s * (P.shX + 0.005 * k), P.shY + 0.012 * k, -0.005 * k, PI / 2, 0, s * -0.35, 0.085 * k * (S.scale || 1), 0.085 * k * (S.scale || 1), 0.07 * k), { c: S.rim, tile: 'bronze', w: [['upperarm_' + sd, 0.65], ['chest', 0.35]], rs: 4, ts: 12 });
+      const sc = S.scale || 1, pw = [['upperarm_' + sd, 0.65], ['chest', 0.35]];
+      if (S.layers) for (let j = 1; j <= S.layers; j++) {   // v5: overlapping lames down the upper arm
+        const g2 = new T.SphereGeometry(1, 12, 4, 0, TAU, PI * 0.3, PI * 0.22);
+        B.add(g2, M(s * (P.shX + (0.012 + j * 0.008) * k), P.shY - j * 0.03 * k, -0.005 * k, 0, 0, s * -(0.42 + j * 0.08), 0.09 * k * sc, 0.075 * k * sc, 0.09 * k * sc), { c: S.c, tile: S.tile || 'plate', w: [['upperarm_' + sd, 0.85], ['chest', 0.15]], glow: S.glow });
+      }
+      if (S.spike) { const a = vv(s * (P.shX + 0.03 * k), P.shY + 0.07 * k * sc, -0.005 * k); cone(B, a, a.clone().add(vv(s * 0.05 * k * sc, 0.11 * k * sc, -0.01 * k)), 0.026 * k * sc, { c: S.spikeC || S.c, tile: S.spikeC ? 'bone' : (S.tile || 'plate'), w: pw }, 6); }
     }
   }
   function mantle(B, P, R, S) {
@@ -1293,6 +1299,24 @@
       const g = new T.SphereGeometry(1, 14, 8, -PI * 0.5, PI, 0.15 * PI, 0.6 * PI);
       const r = ringAt(R, P.chestY);
       B.add(g, M(0, P.chestY + 0.01 * k, 0.0, 0, 0, 0, r.w + 0.02 * k, (P.shY - P.spineY) * 0.62, r.f + 0.025 * k), { c: E.c, tile: E.tile || 'plate', w: torsoW(P), glow: E.glow });
+    } else if (E.t === 'horns') {   // v5: great curved horns (bull / ram) for brutes and monsters
+      const hk = k * (P.head || 1) * (E.scale || 1), C = vv(0, P.headC, 0);
+      for (const s of [1, -1]) {
+        const pts = [];
+        for (let i = 0; i <= 8; i++) {
+          const t = i / 8, ram = E.ram ? 1 : 0;
+          pts.push({ p: C.clone().add(vv(s * (0.075 + 0.2 * t - ram * 0.06 * t * t) * hk, (0.07 + 0.06 * t + (0.16 - ram * 0.24) * t * t) * hk, (0.0 + 0.1 * t * (1 - ram) - ram * 0.12 * Math.sin(t * PI)) * hk)),
+            rw: (0.038 - t * 0.033) * hk, rf: (0.038 - t * 0.033) * hk });
+        }
+        tube(B, pts, { seg: 7, c: E.c || 0xcfc2a2, tile: 'bone', w: 'head', cap1: true, fwd: vv(0, 0, 1), glow: E.glow });
+      }
+    } else if (E.t === 'tusks') {
+      const hk = k * (P.head || 1) * (E.scale || 1);
+      for (const s of [1, -1]) { const a = vv(s * 0.034 * hk, P.headC - 0.075 * hk, 0.075 * hk); cone(B, a, a.clone().add(vv(s * 0.02 * hk, 0.075 * hk, 0.035 * hk)), 0.014 * hk, { c: E.c || 0xe2d8bc, tile: 'bone', w: 'head' }, 6); }
+    } else if (E.t === 'gorget') {   // v5: plate collar for armoured heroes
+      const nb = ringAt(R, P.neckBase - 0.015 * k);
+      torus(B, null, 1, 0.34, M(0, P.neckBase - 0.012 * k, -0.004 * k, PI / 2 - 0.12, 0, 0, nb.w + 0.034 * k, nb.b + 0.04 * k, 0.05 * k), { c: E.c || 0x8a8c90, tile: 'plate', w: [['chest', 0.75], ['neck', 0.25]], rs: 6, ts: 18, uv: [4, 1] });
+      if (E.rim) torus(B, null, 1, 0.12, M(0, P.neckBase + 0.012 * k, -0.004 * k, PI / 2 - 0.12, 0, 0, nb.w + 0.04 * k, nb.b + 0.046 * k, 0.05 * k), { c: E.rim, tile: 'bronze', w: [['chest', 0.6], ['neck', 0.4]], rs: 4, ts: 18 });
     } else if (E.t === 'bracer') {
       void L;
     }
@@ -1331,111 +1355,124 @@
   // =====================================================================================================
   // 5. LOOKS: heroes by id, foes by content id (falls back to glyph + act). Muted natural palette.
   // =====================================================================================================
+  // v5: heroes in real armour. Steel plate with gilt trim, mail under it, layered pauldrons, gorgets, vambraces
+  // (cuffs) and greaves (boots), heavier capes. Faces stay visible (open helms only) so each hero reads at a glance.
+  const STEEL = 0xa8aeb6, DSTEEL = 0x767c86, GILT = 0xc9a24e, BRONZE = 0x9a7438;
   const HERO_LOOK = {
-    wren: { h: 1.32, style: 'hero', build: { head: 1.13, sh: 0.94, hip: 1.0, mass: 1.04, legs: 0.93, arms: 0.98 }, skin: 0xdcac8a, hair: { style: 'messy', c: 0x5a3820 },
-      torso: { c: 0x5e4630, tile: 'leather' }, sleeve: { c: 0x9c8c6c, tile: 'cloth', len: 0.9, puff: 0.06 }, legs: { c: 0x575140, tile: 'wool' }, boots: { c: 0x3e2c1e, top: 0.55 },
-      skirt: { c: 0x9c8c6c, tile: 'cloth', len: 0.1, flare: 0.02, inner: false }, belt: { c: 0x3a2618 },
-      cloak: { c: 0x4c4a32, tile: 'oilskin', len: 0.74, hood: 'down', flare: 0.13, inner: 0x3a2a1a, clasp: 0x9a7a40 },
+    wren: { h: 1.32, style: 'hero', build: { head: 1.1, sh: 1.0, hip: 1.0, mass: 1.1, legs: 0.94, arms: 1.0 }, skin: 0xdcac8a, hair: { style: 'messy', c: 0x5a3820 },
+      torso: { c: STEEL, tile: 'plate' }, sleeve: { c: 0x8a8c90, tile: 'mail', len: 0.9 }, cuff: { c: STEEL, tile: 'plate', from: 0.55, to: 0.97 },
+      legs: { c: 0x4a4034, tile: 'leather' }, boots: { c: DSTEEL, tile: 'plate', top: 0.8 },
+      skirt: { c: 0x8a8c90, tile: 'mail', len: 0.16, flare: 0.04, stiff: true }, belt: { c: 0x3a2618, h: 0.05, buckle: GILT },
+      pauldrons: { c: STEEL, tile: 'plate', rim: GILT, scale: 1.05, layers: 1 }, extras: [{ t: 'chestplate', c: STEEL }, { t: 'gorget', c: STEEL, rim: GILT }],
+      cloak: { c: 0x7a1c16, tile: 'wool', len: 0.8, hood: 'down', flare: 0.15, inner: 0x3a1410, clasp: GILT },
       props: [{ t: 'sling', hand: 'r' }, { t: 'emberheart', hand: 'l' }, { t: 'satchel', side: 'r', c: 0x6a4a2a }],
       glow: 0xff7b2e },
-    ysolde: { h: 1.74, style: 'hero', build: { fem: true, sh: 0.94, hip: 1.0, mass: 0.92, legs: 1.04 }, skin: 0xc8946e, hair: { style: 'tied', c: 0x6a3020 },
-      torso: { c: 0x4a4a32, tile: 'leather' }, sleeve: { c: 0x575a48, tile: 'wool', len: 1 }, cuff: { c: 0x3a2a1c, tile: 'leather', from: 0.62, to: 0.97 },
-      legs: { c: 0x3e3a30, tile: 'wool' }, boots: { c: 0x2e2418, top: 0.85 }, skirt: { c: 0x4a4a32, tile: 'leather', len: 0.24, open: 0.6, flare: 0.05 }, belt: { c: 0x2e1e12 },
-      cloak: { c: 0x56604e, tile: 'wool', len: 1.02, hood: 'up', width: PI * 0.66, inner: 0x3a3e30, flare: 0.16 },
+    ysolde: { h: 1.74, style: 'hero', build: { fem: true, sh: 1.0, hip: 1.0, mass: 0.98, legs: 1.04 }, skin: 0xc8946e, hair: { style: 'tied', c: 0x6a3020 },
+      torso: { c: 0x3a3c40, tile: 'scale' }, sleeve: { c: 0x2e2a26, tile: 'leather', len: 1 }, cuff: { c: DSTEEL, tile: 'plate', from: 0.58, to: 0.97 },
+      legs: { c: 0x2e2a26, tile: 'leather' }, boots: { c: DSTEEL, tile: 'plate', top: 0.85 }, skirt: { c: 0x2e2a26, tile: 'leather', len: 0.26, open: 0.6, flare: 0.05 }, belt: { c: 0x1e140e, buckle: 0xb8b8b8 },
+      pauldrons: { c: DSTEEL, tile: 'plate', scale: 0.85, rim: 0x2a2a2a }, extras: [{ t: 'gorget', c: DSTEEL }],
+      cloak: { c: 0x2a3a2e, tile: 'wool', len: 1.02, hood: 'up', width: PI * 0.66, inner: 0x1a221c, flare: 0.16 },
       props: [{ t: 'longknife', hand: 'r' }, { t: 'longknife', hand: 'l' }] },
-    brakka: { h: 1.8, style: 'heavy', build: { fem: true, sh: 1.3, hip: 1.12, mass: 1.32, legs: 0.97, arms: 1.02, neck: 0.9 }, skin: 0xd0a080, hair: { style: 'braid', c: 0x7a3c1c },
-      torso: { c: 0x8c8e90, tile: 'mail' }, sleeve: { c: 0x8c8e90, tile: 'mail', len: 0.5 }, cuff: { c: 0x4a3424, tile: 'leather', from: 0.55, to: 0.96 }, armSkin: 0x6a5a48,
-      legs: { c: 0x4a3e30, tile: 'wool' }, boots: { c: 0x3a2a1c, top: 0.62 }, skirt: { c: 0x8c8e90, tile: 'mail', len: 0.38, flare: 0.07, open: 0.45, inner: 0x4a4a4a, stiff: true },
-      belt: { c: 0x2e1e12, h: 0.06, buckle: 0xb0904a }, mantle: { c: 0x6a5a48, tile: 'fur', scale: 1.1 },
-      props: [{ t: 'hammer', hand: 'r', c: 0x8a8c90 }, { t: 'shield_round', hand: 'l', wood: 0x6a4a2c, paint: 0x8a3a24, r: 0.38 }] },
-    neve: { h: 1.68, style: 'hero', build: { fem: true, sh: 0.9, mass: 0.88, legs: 1.05 }, skin: 0xe2b896, hair: { style: 'braid', c: 0x8a6a3c },
-      torso: { c: 0x4e5a3a, tile: 'cloth' }, sleeve: { c: 0x4e5a3a, tile: 'cloth', len: 1 }, cuff: { c: 0x3a2a1c, tile: 'leather', from: 0.6, to: 0.97 },
-      legs: { c: 0x4a4436, tile: 'wool' }, boots: { c: 0x3a2c1e, top: 0.55 }, skirt: { c: 0x4e5a3a, tile: 'cloth', len: 0.22, flare: 0.05, open: 0.4 }, belt: { c: 0x3a2618 },
-      cloak: { c: 0x5a5040, tile: 'wool', len: 0.42, hood: 'down', width: PI * 0.58, flare: 0.06 },
-      props: [{ t: 'bow', hand: 'l', wood: 0x6a4a2a }, { t: 'quiver', c: 0x4a3020 }] },
-    maddoc: { h: 1.76, style: 'old', build: { sh: 0.97, mass: 0.92, belly: 1.05 }, skin: 0xcf9f82, hair: { style: 'short', c: 0xd8d4cc }, beard: { style: 'long', c: 0xd4d0c8 },
-      torso: { c: 0x5a4632, tile: 'wool' }, sleeve: { c: 0x5a4632, tile: 'wool', len: 1, puff: 0.08 }, legs: { c: 0x3e3a34, tile: 'wool' }, boots: { c: 0x2e2218, top: 0.4 },
-      skirt: { c: 0x5a4632, tile: 'wool', len: 0.78, open: 0.55, flare: 0.13, inner: 0x3a3024 }, belt: { c: 0x2a1c12 },
+    brakka: { h: 1.8, style: 'heavy', build: { fem: true, sh: 1.42, hip: 1.14, mass: 1.42, legs: 0.97, arms: 1.06, neck: 0.85 }, skin: 0xd0a080, hair: { style: 'braid', c: 0x7a3c1c },
+      torso: { c: STEEL, tile: 'plate' }, sleeve: { c: 0x8a8c90, tile: 'mail', len: 0.55 }, cuff: { c: STEEL, tile: 'plate', from: 0.5, to: 0.96 }, armSkin: 0x6a5a48,
+      legs: { c: 0x8a8c90, tile: 'mail' }, boots: { c: STEEL, tile: 'plate', top: 0.85 }, skirt: { c: STEEL, tile: 'plate', len: 0.36, flare: 0.08, open: 0.4, inner: 0x4a4a4a, stiff: true },
+      belt: { c: 0x2e1e12, h: 0.07, buckle: GILT }, mantle: { c: 0x6a5a48, tile: 'fur', scale: 1.15 },
+      pauldrons: { c: STEEL, tile: 'plate', rim: GILT, scale: 1.45, layers: 2, spike: true },
+      helm: { style: 'horned', c: STEEL, rim: GILT, horn: 0xe0d4b4 }, extras: [{ t: 'chestplate', c: STEEL }, { t: 'gorget', c: STEEL, rim: GILT }],
+      props: [{ t: 'hammer', hand: 'r', c: 0xa0a4aa }, { t: 'shield_round', hand: 'l', wood: 0x5a3a22, paint: 0x8a2a1c, r: 0.42 }] },
+    neve: { h: 1.68, style: 'hero', build: { fem: true, sh: 0.96, mass: 0.94, legs: 1.05 }, skin: 0xe2b896, hair: { style: 'braid', c: 0x8a6a3c },
+      torso: { c: 0x8a8c90, tile: 'mail' }, sleeve: { c: 0x3e4a30, tile: 'cloth', len: 1 }, cuff: { c: 0x4a3420, tile: 'leather', from: 0.55, to: 0.97 },
+      legs: { c: 0x3e3a2e, tile: 'leather' }, boots: { c: 0x3a2c1e, top: 0.75 }, skirt: { c: 0x3e4a30, tile: 'cloth', len: 0.24, flare: 0.05, open: 0.4 }, belt: { c: 0x3a2618, buckle: BRONZE },
+      pauldrons: { c: 0x4a3420, tile: 'leather', scale: 0.9, rim: BRONZE }, extras: [{ t: 'chestplate', c: 0x5a4028, tile: 'leather' }],
+      cloak: { c: 0x2e4a2a, tile: 'wool', len: 0.6, hood: 'down', width: PI * 0.6, flare: 0.08, clasp: BRONZE },
+      props: [{ t: 'bow', hand: 'l', wood: 0x5a3a22 }, { t: 'quiver', c: 0x4a3020 }] },
+    maddoc: { h: 1.76, style: 'old', build: { sh: 1.02, mass: 0.98, belly: 1.05 }, skin: 0xcf9f82, hair: { style: 'short', c: 0xd8d4cc }, beard: { style: 'long', c: 0xd4d0c8 },
+      torso: { c: 0x8a8c90, tile: 'mail' }, sleeve: { c: 0xd8d0bc, tile: 'wool', len: 1, puff: 0.1 }, cuff: { c: BRONZE, tile: 'bronze', from: 0.7, to: 0.97 }, legs: { c: 0x3e3a34, tile: 'wool' }, boots: { c: 0x2e2218, top: 0.5 },
+      skirt: { c: 0xd8d0bc, tile: 'wool', len: 0.8, open: 0.55, flare: 0.14, inner: 0x8a8070 }, belt: { c: 0x2a1c12, buckle: GILT },
+      pauldrons: { c: BRONZE, tile: 'bronze', scale: 0.95, rim: GILT }, extras: [{ t: 'stole', c: GILT }],
+      cloak: { c: 0x2a3a5a, tile: 'wool', len: 1.0, hood: 'down', width: PI * 0.62, flare: 0.12, clasp: GILT },
       props: [{ t: 'staff_lantern', hand: 'r', wood: 0x4a3626 }, { t: 'satchel', side: 'l', c: 0x5a4028 }] },
-    rook: { h: 1.8, style: 'hero', build: { sh: 1.08, mass: 1.0 }, skin: 0xb88a68, hair: { style: 'short', c: 0x1e1a18 }, beard: { style: 'stubble', c: 0x1e1a18 },
-      torso: { c: 0x3a2a20, tile: 'leather' }, sleeve: { c: 0x3a2a20, tile: 'leather', len: 1 }, cuff: { c: 0x241a14, tile: 'leather', from: 0.7, to: 0.98 },
-      legs: { c: 0x2e2a26, tile: 'wool' }, boots: { c: 0x221810, top: 0.8 }, skirt: { c: 0x3a2a20, tile: 'leather', len: 0.32, open: 0.75, flare: 0.06 }, belt: { c: 0x1e140e, buckle: 0xb8b8b8 },
-      cloak: { c: 0x5a2420, tile: 'wool', len: 0.55, width: PI * 0.42, flare: 0.05, collar: false },
+    rook: { h: 1.8, style: 'hero', build: { sh: 1.2, mass: 1.12 }, skin: 0xb88a68, hair: { style: 'short', c: 0x1e1a18 }, beard: { style: 'stubble', c: 0x1e1a18 },
+      torso: { c: DSTEEL, tile: 'plate' }, sleeve: { c: 0x6a6c70, tile: 'mail', len: 1 }, cuff: { c: DSTEEL, tile: 'plate', from: 0.55, to: 0.98 },
+      legs: { c: 0x6a6c70, tile: 'mail' }, boots: { c: DSTEEL, tile: 'plate', top: 0.85 }, skirt: { c: DSTEEL, tile: 'plate', len: 0.3, open: 0.5, flare: 0.06, stiff: true }, belt: { c: 0x1e140e, buckle: GILT },
+      pauldrons: { c: DSTEEL, tile: 'plate', rim: GILT, scale: 1.25, layers: 2 }, helm: { style: 'crested', c: DSTEEL, crest: 0x8a1a14 }, extras: [{ t: 'chestplate', c: DSTEEL }, { t: 'gorget', c: DSTEEL, rim: GILT }],
+      cloak: { c: 0x7a1c16, tile: 'wool', len: 0.95, width: PI * 0.55, flare: 0.08, collar: false },
       props: [{ t: 'sword', hand: 'r' }, { t: 'bandolier' }] },
-    tamsin: { h: 1.64, style: 'hero', build: { fem: true, sh: 0.9, mass: 0.9 }, skin: 0x9a6a4a, hair: { style: 'curly', c: 0x1a1410 },
-      torso: { c: 0x34485a, tile: 'wool' }, sleeve: { c: 0xa89a7a, tile: 'cloth', len: 0.95, puff: 0.14 }, legs: { c: 0x4a4038, tile: 'wool' }, boots: { c: 0x3a281c, top: 0.5 },
-      skirt: { c: 0x34485a, tile: 'wool', len: 0.44, flare: 0.13, open: 0.25 }, belt: { c: 0x6a4a2a }, scarf: { c: 0xb03024 },
+    tamsin: { h: 1.64, style: 'hero', build: { fem: true, sh: 0.98, mass: 0.96 }, skin: 0x9a6a4a, hair: { style: 'curly', c: 0x1a1410 },
+      torso: { c: BRONZE, tile: 'scale' }, sleeve: { c: 0xa89a7a, tile: 'cloth', len: 0.95, puff: 0.1 }, cuff: { c: BRONZE, tile: 'bronze', from: 0.6, to: 0.97 },
+      legs: { c: 0x4a4038, tile: 'leather' }, boots: { c: BRONZE, tile: 'bronze', top: 0.75 }, skirt: { c: 0x34485a, tile: 'wool', len: 0.44, flare: 0.13, open: 0.25 }, belt: { c: 0x6a4a2a, buckle: GILT }, scarf: { c: 0xb03024 },
+      pauldrons: { c: BRONZE, tile: 'bronze', scale: 0.95, rim: GILT }, extras: [{ t: 'chestplate', c: BRONZE, tile: 'bronze' }],
       props: [{ t: 'spear', hand: 'r', len: 1.15, back: 0.6, tassel: 0xb03024 }, { t: 'lute' }, { t: 'drum' }] }
   };
   const ACT_OF = (u) => (u && u.def && u.def.act) || (AB.world && AB.world.level && typeof AB.world.level.act === 'number' ? AB.world.level.act : 1);
   const FOE_LOOK = {
     hedge_cutthroat: { rig: 'human', h: 1.75, style: 'rogue', build: { mass: 0.92 }, skin: 0xb08060, hair: { style: 'short', c: 0x2a2018 }, torso: { c: 0x4a3a2a, tile: 'leather' }, sleeve: { c: 0x5a5040, tile: 'wool', len: 1 },
       legs: { c: 0x3e3830, tile: 'wool' }, boots: { c: 0x2e241a, top: 0.5 }, belt: { c: 0x2a1c12 }, helm: { style: 'mask', c: 0x5a4a3a }, cloak: { c: 0x4a4434, tile: 'wool', len: 0.6, hood: 'up', jag: 0.06 },
-      props: [{ t: 'knife', hand: 'r' }, { t: 'dagger', hand: 'l' }] },
+      props: [{ t: 'knife', hand: 'r' }, { t: 'dagger', hand: 'l' }] , skin: 0x7a8a5c, build: { mass: 1.12, sh: 1.15, arms: 1.08 }, eyes: 0xffc040, eyeGlow: true, glow: 0xffb040, extras: [{ t: 'tusks', scale: 1.1 }] },
     tithe_taker: { rig: 'human', h: 1.75, style: 'heavy', build: { sh: 1.15, mass: 1.25, belly: 1.3 }, skin: 0xb88a6a, hair: { style: 'short', c: 0x3a2a1e }, beard: { style: 'full', c: 0x3a2a1e },
       torso: { c: 0x4a3424, tile: 'leather' }, sleeve: { c: 0x5a4a3a, tile: 'wool', len: 1 }, legs: { c: 0x3a3028, tile: 'wool' }, boots: { c: 0x2a1e14, top: 0.7 },
       skirt: { c: 0x4a3424, tile: 'leather', len: 0.6, open: 0.6, flare: 0.1 }, belt: { c: 0x2a1c12, buckle: 0xb08a40 }, helm: { style: 'skullcap', c: 0x3a2a1e }, extras: [{ t: 'coins' }],
-      props: [{ t: 'cleaver', hand: 'r' }] },
+      props: [{ t: 'cleaver', hand: 'r' }] , skin: 0x6e7a52, build: { sh: 1.3, mass: 1.45, belly: 1.3, arms: 1.12 }, eyes: 0xffc040, eyeGlow: true, glow: 0xffb040, extras: [{ t: 'coins' }, { t: 'tusks', scale: 1.3 }], pauldrons: { c: 0x4a3424, tile: 'leather', scale: 1.2, spike: true, spikeC: 0xd8ccb0 } },
     pass_reaver: { rig: 'human', h: 1.85, style: 'soldier', build: { sh: 1.1, mass: 1.1 }, skin: 0xc09070, beard: { style: 'full', c: 0x6a5a48 }, torso: { c: 0x7a7c80, tile: 'mail' }, sleeve: { c: 0x4a4a4a, tile: 'wool', len: 1 },
       legs: { c: 0x6a5a48, tile: 'fur' }, boots: { c: 0x3a2e24, top: 0.6 }, skirt: { c: 0x7a7c80, tile: 'mail', len: 0.34, flare: 0.06, stiff: true }, belt: { c: 0x2a1c12 },
-      mantle: { c: 0x9a8a78, tile: 'fur', scale: 1.15 }, helm: { style: 'horned', c: 0x6a6c70 }, props: [{ t: 'halberd', hand: 'r' }] },
+      mantle: { c: 0x9a8a78, tile: 'fur', scale: 1.15 }, helm: { style: 'horned', c: 0x6a6c70 }, props: [{ t: 'halberd', hand: 'r' }] , skin: 0x8a8a86, build: { sh: 1.25, mass: 1.3, arms: 1.08 }, eyes: 0xa8d8ff, eyeGlow: true, glow: 0xa8d8ff, extras: [{ t: 'tusks' }], pauldrons: { c: 0x6a6c70, tile: 'plate', scale: 1.25, spike: true, spikeC: 0xd8ccb0, layers: 1 } },
     ashguard_spear: { rig: 'human', h: 1.85, style: 'soldier', build: { sh: 1.06, mass: 1.05 }, skin: 0x8a6048, torso: { c: 0x5a4a32, tile: 'scale' }, sleeve: { c: 0x3a3028, tile: 'wool', len: 1 }, cuff: { c: 0x6a5434, tile: 'bronze' },
       legs: { c: 0x2a2420, tile: 'wool' }, boots: { c: 0x5a4a32, tile: 'bronze', top: 0.75 }, skirt: { c: 0x5a4a32, tile: 'bronze', len: 0.3, stiff: true, flare: 0.05 }, belt: { c: 0x2a1c12 },
-      pauldrons: { c: 0x5a4a32, tile: 'bronze', rim: 0x8a6a3a }, helm: { style: 'crested', c: 0x5a4a32, tile: 'bronze', crest: 0x6a1a14 }, props: [{ t: 'spear', hand: 'r', len: 1.5, c: 0x8a7a60 }, { t: 'shield_tall', hand: 'l', wood: 0x4a3a2a, rim: 0x8a6a3a }] },
+      pauldrons: { c: 0x5a4a32, tile: 'bronze', rim: 0x8a6a3a }, helm: { style: 'crested', c: 0x5a4a32, tile: 'bronze', crest: 0x6a1a14 }, props: [{ t: 'spear', hand: 'r', len: 1.5, c: 0x8a7a60 }, { t: 'shield_tall', hand: 'l', wood: 0x4a3a2a, rim: 0x8a6a3a }] , build: { sh: 1.15, mass: 1.15 }, pauldrons: { c: 0x5a4a32, tile: 'bronze', rim: 0x8a6a3a, scale: 1.2, spike: true, layers: 1 }, eyes: 0xff9040, eyeGlow: true },
     ember_pilgrim: { rig: 'human', h: 1.75, style: 'caster', build: { mass: 0.9 }, skin: 0xa88068, torso: { c: 0x5a4632, tile: 'wool' }, sleeve: { c: 0x5a4632, tile: 'wool', len: 1, puff: 0.18 },
       legs: { c: 0x4a3a2a, tile: 'wool' }, boots: { c: 0x2e2218, top: 0.3 }, skirt: { c: 0x5a4632, tile: 'wool', len: 0.86, flare: 0.16, jag: 0.04 }, belt: { c: 0x8a7a5a, buckle: false },
-      cloak: { c: 0x4a3a2a, tile: 'wool', len: 0.5, hood: 'up', jag: 0.05 }, props: [{ t: 'club', hand: 'r', ember: true, len: 1.4 }], glow: 0xff7b2e },
+      cloak: { c: 0x4a3a2a, tile: 'wool', len: 0.5, hood: 'up', jag: 0.05 }, props: [{ t: 'club', hand: 'r', ember: true, len: 1.4 }], glow: 0xff7b2e , eyes: 0xff9040, eyeGlow: true },
     ash_acolyte: { rig: 'human', h: 1.75, style: 'caster', build: { mass: 0.9 }, skin: 0x9a9088, facePaint: (x, y, z, out) => out.lerp(_c1.setRGB(0.25, 0.24, 0.23), 0.5 * sstep(0.4, -0.2, y)),
       torso: { c: 0x6a6660, tile: 'wool' }, sleeve: { c: 0x6a6660, tile: 'wool', len: 1, puff: 0.15 }, legs: { c: 0x4a4640, tile: 'wool' }, boots: { c: 0x2e2a24, top: 0.3 },
       skirt: { c: 0x6a6660, tile: 'wool', len: 0.86, flare: 0.14, jag: 0.03 }, belt: { c: 0x9a7a30, buckle: false }, extras: [{ t: 'stole', c: 0x9a7a30 }],
-      cloak: { c: 0x5a5650, tile: 'wool', len: 0.5, hood: 'up' }, props: [{ t: 'book', hand: 'l', c: 0x3a2014 }, { t: 'dagger', hand: 'r' }], glow: 0xff9a40 },
+      cloak: { c: 0x5a5650, tile: 'wool', len: 0.5, hood: 'up' }, props: [{ t: 'book', hand: 'l', c: 0x3a2014 }, { t: 'dagger', hand: 'r' }], glow: 0xff9a40 , eyes: 0xffb060, eyeGlow: true },
     kiln_priest: { rig: 'human', h: 1.8, style: 'caster', build: { mass: 0.95 }, skin: 0x8a5a48, beard: { style: 'full', c: 0x2a1a14 }, torso: { c: 0x3a1a16, tile: 'wool' }, sleeve: { c: 0x3a1a16, tile: 'wool', len: 1, puff: 0.2 },
       legs: { c: 0x2a1a14, tile: 'wool' }, boots: { c: 0x1e1410, top: 0.3 }, skirt: { c: 0x3a1a16, tile: 'wool', len: 0.95, flare: 0.18 }, belt: { c: 0xb08a40 }, extras: [{ t: 'stole', c: 0xa07a30 }],
-      helm: { style: 'mitre', c: 0x5a1a14, rim: 0xb08a40 }, props: [{ t: 'censer', hand: 'l' }, { t: 'club', hand: 'r', len: 1.5, wood: 0x2a1a14, ember: true }], glow: 0xff7b2e },
+      helm: { style: 'mitre', c: 0x5a1a14, rim: 0xb08a40 }, props: [{ t: 'censer', hand: 'l' }, { t: 'club', hand: 'r', len: 1.5, wood: 0x2a1a14, ember: true }], glow: 0xff7b2e , eyes: 0xff9040, eyeGlow: true, extras: [{ t: 'stole', c: 0xa07a30 }, { t: 'horns', c: 0x2a2220, scale: 0.8, glow: [0, 0.6] }] },
     burnt_inquisitor: { rig: 'human', h: 1.8, style: 'heavy', build: { sh: 1.1, mass: 1.15 }, skin: 0x5a4038, torso: { c: 0x2a2420, tile: 'plate', glow: [0, 0.6] }, sleeve: { c: 0x4a1a14, tile: 'wool', len: 1 },
       legs: { c: 0x2a1a14, tile: 'wool' }, boots: { c: 0x2a2420, tile: 'plate', top: 0.7 }, skirt: { c: 0x4a1a14, tile: 'wool', len: 0.8, flare: 0.12, jag: 0.06, glow: [0, 0.3] }, belt: { c: 0x1a1210 },
-      pauldrons: { c: 0x2a2420, tile: 'plate' }, helm: { style: 'full', c: 0x2a2420, slitGlow: true }, props: [{ t: 'scourge', hand: 'r', glow: [0, 1] }, { t: 'censer', hand: 'l' }], glow: 0xff7b2e, glow2: 0xff5a1a, glow2I: 0.9 },
+      pauldrons: { c: 0x2a2420, tile: 'plate' }, helm: { style: 'full', c: 0x2a2420, slitGlow: true }, props: [{ t: 'scourge', hand: 'r', glow: [0, 1] }, { t: 'censer', hand: 'l' }], glow: 0xff7b2e, glow2: 0xff5a1a, glow2I: 0.9 , extras: [{ t: 'horns', c: 0x2a2220, ram: true, glow: [0, 0.5] }], pauldrons: { c: 0x2a2420, tile: 'plate', scale: 1.3, spike: true, layers: 1 } },
     march_herald: { rig: 'human', h: 2.0, style: 'soldier', build: { sh: 1.08, mass: 1.05 }, skin: 0x6a5048, torso: { c: 0x4a4440, tile: 'plate' }, sleeve: { c: 0x3a2420, tile: 'wool', len: 1 }, cuff: { c: 0x4a4440, tile: 'plate' },
       legs: { c: 0x2a2420, tile: 'wool' }, boots: { c: 0x4a4440, tile: 'plate', top: 0.7 }, skirt: { c: 0x5a1a14, tile: 'wool', len: 0.5, flare: 0.08 }, belt: { c: 0x1a1210 },
       pauldrons: { c: 0x4a4440, tile: 'plate', rim: 0x8a6a3a }, helm: { style: 'full', c: 0x4a4440, slitGlow: true, plume: 0x6a1a14 }, cloak: { c: 0x5a1a14, tile: 'wool', len: 1.0, collar: false },
-      props: [{ t: 'banner', hand: 'r', cloth: 0x6a1a14 }, { t: 'horn' }], glow: 0xff8a3a },
+      props: [{ t: 'banner', hand: 'r', cloth: 0x6a1a14 }, { t: 'horn' }], glow: 0xff8a3a , pauldrons: { c: 0x4a4440, tile: 'plate', rim: 0x8a6a3a, scale: 1.35, spike: true, layers: 2 } },
     cinder_regent: { rig: 'human', h: 2.0, style: 'boss', build: { sh: 1.18, mass: 1.12 }, skin: 0x4a3028, torso: { c: 0x2a2622, tile: 'plate', glow: [0, 0.8] }, sleeve: { c: 0x2a2622, tile: 'mail', len: 1 }, cuff: { c: 0x2a2622, tile: 'plate', glow: [0, 0.6] },
       legs: { c: 0x1e1a18, tile: 'mail' }, boots: { c: 0x2a2622, tile: 'plate', top: 0.8, glow: [0, 0.6] }, skirt: { c: 0x2a2622, tile: 'plate', len: 0.42, stiff: true, flare: 0.06, glow: [0, 0.5] }, belt: { c: 0x1a1210, buckle: 0xb08a40 },
       pauldrons: { c: 0x2a2622, tile: 'plate', rim: 0xb08a40, scale: 1.25, glow: [0, 0.7] }, mantle: { c: 0x2a2420, tile: 'fur', scale: 1.1 }, helm: { style: 'crown', c: 0x3a3028 }, eyes: 0xff9040, eyeGlow: true,
       cloak: { c: 0x6a1410, tile: 'wool', len: 1.15, width: PI * 0.7, collar: false, jag: 0.05 }, extras: [{ t: 'chestplate', c: 0x2a2622, glow: [0, 0.9] }],
-      props: [{ t: 'greatsword', hand: 'r', c: 0x3a3030, glow: [0, 1] }], glow: 0xff9040, glow2: 0xff5a14, glow2I: 1.4 },
+      props: [{ t: 'greatsword', hand: 'r', c: 0x3a3030, glow: [0, 1] }], glow: 0xff9040, glow2: 0xff5a14, glow2I: 1.4 , extras: [{ t: 'chestplate', c: 0x2a2622, glow: [0, 0.9] }, { t: 'horns', c: 0x1e1a18, scale: 1.3, glow: [0, 0.8] }], pauldrons: { c: 0x2a2622, tile: 'plate', rim: 0xb08a40, scale: 1.5, glow: [0, 0.7], spike: true, layers: 2 } },
     mire_ghoul: { rig: 'human', h: 1.5, style: 'ghoul', build: { mass: 0.72, arms: 1.25, legs: 0.92, head: 0.95, limb: 0.8 }, skin: 0x6a7058, skinTile: 'flesh', torso: { c: 0x6a7058, tile: 'flesh' }, sleeve: { len: 0 },
       legs: { c: 0x6a7058, tile: 'flesh' }, boots: { top: 0 }, paws: 0x5a6048, skirt: { c: 0x3a3428, tile: 'wool', len: 0.26, jag: 0.09, flare: 0.04 }, claws: 0x2a2620, eyes: 0xc8d890, eyeGlow: true, noBrows: true,
-      hair: { style: 'long', c: 0x2a2a22 }, glow: 0xb0c870 },
+      hair: { style: 'long', c: 0x2a2a22 }, glow: 0xb0c870 , build: { mass: 0.85, arms: 1.35, legs: 0.95, head: 1.0, limb: 0.9 }, extras: [{ t: 'tusks', c: 0x9a9070 }, { t: 'spines', c: 0x6a6450, n: 7 }] },
     delver_husk: { rig: 'human', h: 1.5, style: 'ghoul', build: { mass: 0.78, arms: 1.15, legs: 0.95, limb: 0.85 }, skin: 0x9a9488, skinTile: 'flesh', torso: { c: 0x5a5048, tile: 'cloth' }, sleeve: { c: 0x5a5048, tile: 'cloth', len: 0.4 },
       legs: { c: 0x4a4440, tile: 'cloth' }, boots: { c: 0x3a3028, top: 0.4 }, skirt: { c: 0x5a5048, tile: 'cloth', len: 0.18, jag: 0.06 }, eyes: 0xa8c8d8, eyeGlow: true, noBrows: true,
-      helm: { style: 'candle', c: 0x4a3a2a }, props: [{ t: 'pick', hand: 'r' }], glow: 0x9ac8e0 },
+      helm: { style: 'candle', c: 0x4a3a2a }, props: [{ t: 'pick', hand: 'r' }], glow: 0x9ac8e0 , build: { mass: 0.88, arms: 1.25, legs: 0.98, limb: 0.92 }, extras: [{ t: 'tusks', c: 0xb0a888 }] },
     slag_ghoul: { rig: 'human', h: 1.5, style: 'ghoul', build: { mass: 0.8, arms: 1.22, legs: 0.92, limb: 0.85 }, skin: 0x2a2220, skinTile: 'stone', torso: { c: 0x2a2220, tile: 'stone', glow: [0, 1] }, sleeve: { len: 0 }, armGlow: [0, 0.8],
-      legs: { c: 0x2a2220, tile: 'stone', glow: [0, 0.8] }, boots: { top: 0 }, paws: 0x2a2220, claws: 0x1a1410, eyes: 0xffa040, eyeGlow: true, noBrows: true, noEars: true, glow: 0xffa040, glow2: 0xff5a14, glow2I: 1.2 },
+      legs: { c: 0x2a2220, tile: 'stone', glow: [0, 0.8] }, boots: { top: 0 }, paws: 0x2a2220, claws: 0x1a1410, eyes: 0xffa040, eyeGlow: true, noBrows: true, noEars: true, glow: 0xffa040, glow2: 0xff5a14, glow2I: 1.2 , build: { mass: 0.9, arms: 1.32, legs: 0.95, limb: 0.92 }, extras: [{ t: 'horns', c: 0x1a1410, scale: 0.8, glow: [0, 0.8] }, { t: 'spines', c: 0x2a2220, n: 7, glow: [0, 1] }] },
     thornback_troll: { rig: 'human', h: 3.0, style: 'brute', build: { sh: 1.55, mass: 1.9, legs: 0.8, arms: 1.25, head: 0.72, belly: 1.25, neck: 0.5, hip: 1.2, limb: 1.1 }, skin: 0x5a6248, skinTile: 'stone', torso: { c: 0x5a6248, tile: 'stone' }, sleeve: { len: 0 },
       legs: { c: 0x5a6248, tile: 'stone' }, boots: { top: 0 }, paws: 0x4a5040, skirt: { c: 0x4a3a28, tile: 'fur', len: 0.32, jag: 0.1, flare: 0.08 }, claws: 0x2a2620, eyes: 0xd8c050, eyeGlow: true, noBrows: true, handScale: 1.4, footScale: 1.3,
-      extras: [{ t: 'spines', c: 0x6a5a40, n: 11 }], props: [{ t: 'treeclub', hand: 'r', scale: 1.15, wood: 0x4a3a2a }], glow: 0xd8c050 },
+      extras: [{ t: 'spines', c: 0x6a5a40, n: 11 }], props: [{ t: 'treeclub', hand: 'r', scale: 1.15, wood: 0x4a3a2a }], glow: 0xd8c050 , extras: [{ t: 'spines', c: 0x6a5a40, n: 15 }, { t: 'horns', c: 0xb8aa88, scale: 1.25 }, { t: 'tusks', scale: 1.4 }] },
     slatehide_troll: { rig: 'human', h: 3.0, style: 'brute', build: { sh: 1.6, mass: 1.95, legs: 0.8, arms: 1.25, head: 0.72, belly: 1.2, neck: 0.5, hip: 1.2, limb: 1.1 }, skin: 0x5a5e66, skinTile: 'stone', torso: { c: 0x5a5e66, tile: 'stone' }, sleeve: { len: 0 },
       legs: { c: 0x5a5e66, tile: 'stone' }, boots: { top: 0 }, paws: 0x4a4e56, skirt: { c: 0x3a3a3a, tile: 'fur', len: 0.3, jag: 0.1 }, claws: 0x2a2a2a, eyes: 0xa8c8e8, eyeGlow: true, noBrows: true, handScale: 1.45, footScale: 1.3,
-      extras: [{ t: 'spines', c: 0x6a6e76, n: 9, plates: true }], props: [{ t: 'treeclub', hand: 'r', scale: 1.1, wood: 0x5a5a5a }], glow: 0xa8c8e8 },
+      extras: [{ t: 'spines', c: 0x6a6e76, n: 9, plates: true }], props: [{ t: 'treeclub', hand: 'r', scale: 1.1, wood: 0x5a5a5a }], glow: 0xa8c8e8 , extras: [{ t: 'spines', c: 0x6a6e76, n: 12, plates: true }, { t: 'horns', c: 0x9a9ea6, ram: true, scale: 1.2 }, { t: 'tusks', scale: 1.4 }] },
     kiln_troll: { rig: 'human', h: 3.0, style: 'brute', build: { sh: 1.6, mass: 1.95, legs: 0.8, arms: 1.25, head: 0.72, belly: 1.3, neck: 0.5, hip: 1.2, limb: 1.1 }, skin: 0x2e2622, skinTile: 'stone', torso: { c: 0x2e2622, tile: 'stone', glow: [0, 1] }, sleeve: { len: 0 }, armGlow: [0, 0.8],
       legs: { c: 0x2e2622, tile: 'stone', glow: [0, 0.7] }, boots: { top: 0 }, paws: 0x2a2220, skirt: { c: 0x2a2018, tile: 'leather', len: 0.3, jag: 0.08 }, claws: 0x1a1410, eyes: 0xffa040, eyeGlow: true, noBrows: true, handScale: 1.45, footScale: 1.3,
-      extras: [{ t: 'spines', c: 0x3a2e28, n: 9, plates: true, glow: [0, 1] }], props: [{ t: 'maul', hand: 'r', scale: 1.1, c: 0x3a3030, wood: 0x2a2018 }], glow: 0xffa040, glow2: 0xff5a14, glow2I: 1.1 },
+      extras: [{ t: 'spines', c: 0x3a2e28, n: 9, plates: true, glow: [0, 1] }], props: [{ t: 'maul', hand: 'r', scale: 1.1, c: 0x3a3030, wood: 0x2a2018 }], glow: 0xffa040, glow2: 0xff5a14, glow2I: 1.1 , extras: [{ t: 'spines', c: 0x3a2e28, n: 12, plates: true, glow: [0, 1] }, { t: 'horns', c: 0x1e1814, scale: 1.3, glow: [0, 0.9] }, { t: 'tusks', scale: 1.4 }] },
     delver_sentinel: { rig: 'human', h: 2.4, style: 'construct', build: { sh: 1.35, mass: 1.5, head: 0.85, arms: 1.1, block: true, neck: 0.4, limb: 1.15 }, skin: 0x6a6860, skinTile: 'stone', torso: { c: 0x6a6860, tile: 'stone' }, sleeve: { len: 0 },
       armSkin: 0x6a6860, cuff: { c: 0x8a6a3a, tile: 'bronze', from: 0.5, to: 0.95 }, legs: { c: 0x6a6860, tile: 'stone' }, boots: { c: 0x8a6a3a, tile: 'bronze', top: 0.6 }, handScale: 1.7, footScale: 1.4, noBrows: true,
-      pauldrons: { c: 0x8a6a3a, tile: 'bronze', scale: 1.3 }, helm: { style: 'block', c: 0x6a6860, rim: 0x8a6a3a }, extras: [{ t: 'runes' }], glow: 0x7ae0d0, glow2: 0x5ad0c0, glow2I: 1.2 },
+      pauldrons: { c: 0x8a6a3a, tile: 'bronze', scale: 1.3 }, helm: { style: 'block', c: 0x6a6860, rim: 0x8a6a3a }, extras: [{ t: 'runes' }], glow: 0x7ae0d0, glow2: 0x5ad0c0, glow2I: 1.2 , pauldrons: { c: 0x8a6a3a, tile: 'bronze', scale: 1.45, spike: true, layers: 1 } },
     last_warden: { rig: 'human', h: 2.4, style: 'construct', build: { sh: 1.4, mass: 1.55, head: 0.85, arms: 1.12, block: true, neck: 0.4, limb: 1.15 }, skin: 0x5a6068, skinTile: 'stone', torso: { c: 0x5a6068, tile: 'stone' }, sleeve: { len: 0 },
       armSkin: 0x5a6068, cuff: { c: 0x9a7a40, tile: 'bronze', from: 0.45, to: 0.95 }, legs: { c: 0x5a6068, tile: 'stone' }, boots: { c: 0x9a7a40, tile: 'bronze', top: 0.6 }, handScale: 1.6, footScale: 1.4, noBrows: true,
       pauldrons: { c: 0x9a7a40, tile: 'bronze', scale: 1.4, rim: 0x6a5030 }, helm: { style: 'block', c: 0x5a6068, rim: 0x9a7a40, crown: true }, extras: [{ t: 'runes' }],
       cloak: { c: 0x2a3a40, tile: 'wool', len: 1.2, width: PI * 0.55, collar: false, jag: 0.08 },
-      props: [{ t: 'warhammer', hand: 'r', c: 0x6a6a68, tile: 'stone', band: 0x9a7a40, len: 1.35, scale: 1.1 }], glow: 0x8ad0ff, glow2: 0x5ab0e0, glow2I: 1.3 },
+      props: [{ t: 'warhammer', hand: 'r', c: 0x6a6a68, tile: 'stone', band: 0x9a7a40, len: 1.35, scale: 1.1 }], glow: 0x8ad0ff, glow2: 0x5ab0e0, glow2I: 1.3 , pauldrons: { c: 0x9a7a40, tile: 'bronze', scale: 1.55, rim: 0x6a5030, spike: true, layers: 2 } },
     hollow_huntsman: { rig: 'human', h: 2.0, style: 'float', build: { mass: 0.82, arms: 1.12, sh: 1.05 }, skin: 0x101418, torso: { c: 0x2a3034, tile: 'wool' }, sleeve: { c: 0x2a3034, tile: 'wool', len: 1, puff: 0.3 },
       noLegs: true, skirt: { c: 0x2a3034, tile: 'wool', len: 1.05, flare: 0.2, jag: 0.16, inner: 0x0a0c0e }, cloak: { c: 0x3a4044, tile: 'fur', len: 1.0, hood: 'up', jag: 0.14, hoodC: 0x2a3034, width: PI * 0.7 },
       handC: 0x2a2e30, claws: 0x9ab0c0, eyes: 0x9ad8ff, eyeGlow: true, noBrows: true, noNose: true, noEars: true, extras: [{ t: 'antlers', c: 0xd0ccc0 }],
       props: [{ t: 'spear', hand: 'r', len: 1.5, c: 0xb8d8e8, glow: [0, 1] }, { t: 'horn', c: 0xc8c0a8 }], glow: 0x9ad8ff, glow2: 0x9ad8ff, glow2I: 0.8, rim: 0x203848 },
     smoke_wraith: { rig: 'human', h: 2.0, style: 'float', build: { mass: 0.78, arms: 1.15 }, skin: 0x0a0806, torso: { c: 0x2a2624, tile: 'wool' }, sleeve: { c: 0x2a2624, tile: 'wool', len: 1, puff: 0.35 },
       noLegs: true, skirt: { c: 0x2a2624, tile: 'wool', len: 1.05, flare: 0.22, jag: 0.18, inner: 0x0a0806 }, cloak: { c: 0x3a3430, tile: 'wool', len: 0.9, hood: 'up', jag: 0.15 },
-      handC: 0x1a1614, claws: 0x3a3430, eyes: 0xff9040, eyeGlow: true, noBrows: true, noNose: true, noEars: true, glow: 0xff8a3a, rim: 0x2a1408 },
+      handC: 0x1a1614, claws: 0x3a3430, eyes: 0xff9040, eyeGlow: true, noBrows: true, noNose: true, noEars: true, glow: 0xff8a3a, rim: 0x2a1408 , extras: [{ t: 'horns', c: 0x1a1412, scale: 1.1, glow: [0, 0.7] }] },
     whisperwood_shade: { rig: 'human', h: 1.9, style: 'float', ghost: 0.62, build: { mass: 0.75, arms: 1.1 }, skin: 0x0a0c0a, torso: { c: 0x4a564a, tile: 'wool' }, sleeve: { c: 0x4a564a, tile: 'wool', len: 1, puff: 0.3 },
       noLegs: true, skirt: { c: 0x4a564a, tile: 'wool', len: 1.0, flare: 0.2, jag: 0.2 }, cloak: { c: 0x3a463c, tile: 'wool', len: 0.8, hood: 'up', jag: 0.12 },
       handC: 0x2a302a, claws: 0x5a6a5a, eyes: 0xc8f0b0, eyeGlow: true, noBrows: true, noNose: true, noEars: true, glow: 0xc8f0b0, rim: 0x4a7a5a },
@@ -1449,9 +1486,9 @@
     wraith: ['hollow_huntsman', 'smoke_wraith', 'smoke_wraith'], shade: ['whisperwood_shade', 'deep_echo', 'deep_echo'] };
   // non-human looks
   const BEAST_LOOK = {
-    ash_hound: { rig: 'quad', h: 1.0, kind: 'hound', c: 0x4a4644, belly: 0x6a6460, tile: 'fur', eyes: 0xff8a3a, glow: 0xff7b2e, glow2: 0xff5a1a, glow2I: 0.35, cracks: true },
-    cinder_hound: { rig: 'quad', h: 1.0, kind: 'hound', c: 0x2a2220, belly: 0x3a2e28, tile: 'stone', eyes: 0xffa040, glow: 0xffa040, glow2: 0xff5a14, glow2I: 1.3, cracks: true },
-    greyspire_wolf: { rig: 'quad', h: 1.3, kind: 'wolf', c: 0x8a8a88, belly: 0xc8c4bc, tile: 'fur', eyes: 0xd8e0b0, glow: 0xd8e8c0, mane: true },
+    ash_hound: { rig: 'quad', h: 1.0, kind: 'hound', c: 0x4a4644, belly: 0x6a6460, tile: 'fur', eyes: 0xff8a3a, glow: 0xff7b2e, glow2: 0xff5a1a, glow2I: 0.35, cracks: true , spikes: 7, fangs: 1.6, horns: true, hornC: 0x3a302a },
+    cinder_hound: { rig: 'quad', h: 1.0, kind: 'hound', c: 0x2a2220, belly: 0x3a2e28, tile: 'stone', eyes: 0xffa040, glow: 0xffa040, glow2: 0xff5a14, glow2I: 1.3, cracks: true , spikes: 8, fangs: 1.6, horns: true, hornC: 0x1e1814, spikeC: 0x2a2220 },
+    greyspire_wolf: { rig: 'quad', h: 1.3, kind: 'wolf', c: 0x8a8a88, belly: 0xc8c4bc, tile: 'fur', eyes: 0xd8e0b0, glow: 0xd8e8c0, mane: true , fangs: 1.5, spikes: 5, spikeK: 0.7 },
     whisperwood_weaver: { rig: 'spider', h: 0.9, c: 0x2e2620, mark: 0xb0a890, eyes: 0x9ae070, glow: 0x9ae070 },
     fen_lurker: { rig: 'serpent', h: 1.6, kind: 'lurker', c: 0x3e4a38, belly: 0x8a8a68, spots: 0x9ae0b0, glow: 0x9ae0b0, eyes: 0xd8f0a0 },
     cistern_lurker: { rig: 'serpent', h: 1.6, kind: 'lurker', c: 0x4a5660, belly: 0x9aa0a0, spots: 0x8ad0ff, glow: 0x8ad0ff, eyes: 0xc0e8ff },
@@ -1528,6 +1565,17 @@
       sphere(B, hc.clone().add(vv(s * 0.04 * k, 0.018 * k, 0.07 * k)), 0.011 * k, 0.009 * k, 0.008 * k, { c: L.eyes || 0x201810, tile: 'bone', w: 'head', glow: L.glow ? [1, 0] : [0, 0], ws: 8, hs: 6, ao: 0 });
       cone(B, hc.clone().add(vv(s * 0.045 * k, 0.05 * k, -0.01 * k)), hc.clone().add(vv(s * 0.06 * k, 0.14 * k, -0.04 * k)), 0.028 * k, { c: paint, tile: fur, w: 'head' }, 5);
     }
+    // v5 monster features: bony back spikes, horns, sabre fangs
+    if (L.spikes) for (let i = 0; i < L.spikes; i++) {
+      const t = i / (L.spikes - 1), z = lerp(-0.42, 0.4, t), y = z < 0.04 ? hp : lerp(hp, sh + 0.06 * k, (z - 0.04) / 0.36);
+      const base = vv(0, y + 0.1 * k * mk, z * k), ln = (0.1 + 0.09 * Math.sin(t * PI)) * k * (L.spikeK || 1);
+      cone(B, base, base.clone().add(vv(0, ln, -0.05 * k)), 0.028 * k * (L.spikeK || 1), { c: L.spikeC || 0xd0c4a6, tile: 'bone', w: bw, glow: L.cracks ? [0, 0.6] : null }, 6);
+    }
+    if (L.horns) for (const s of [1, -1]) {
+      const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push({ p: hc.clone().add(vv(s * (0.04 + 0.08 * t) * k, (0.05 + 0.07 * t + 0.03 * t * t) * k, (-0.02 - 0.1 * t + 0.05 * t * t) * k)), rw: (0.026 - 0.022 * t) * k, rf: (0.026 - 0.022 * t) * k }); }
+      tube(B, pts, { seg: 6, c: L.hornC || 0xcfc2a2, tile: 'bone', w: 'head', cap1: true, fwd: vv(0, 0, 1) });
+    }
+    if (L.fangs) for (const s of [1, -1]) { const a = hc.clone().add(vv(s * 0.022 * k, -0.035 * k, 0.16 * k)); cone(B, a, a.clone().add(vv(0, -0.07 * k * L.fangs, 0.012 * k)), 0.009 * k * L.fangs, { c: 0xe8e0c8, tile: 'bone', w: 'head' }, 5); }
     // legs
     const lp = (sd, names, rads) => {
       const pts = names.map((n) => B.W(n));
@@ -2027,7 +2075,7 @@
     try { t = template(key, look); } catch (e) { console.warn('[actors] template ' + key + ' failed', e); return; }
     const bones = t.bones.map((d) => { const b = new T.Bone(); b.name = d.name; b.position.set(d.p[0], d.p[1], d.p[2]); return b; });
     t.bones.forEach((d, i) => { if (d.parent >= 0) bones[d.parent].add(bones[i]); });
-    const mat = makeMat({ glow: glowOf(look), glowI: look.glowI != null ? look.glowI : 2.4, glow2: look.glow2 || 0xff5a1a, glow2I: look.glow2I || 0, rim: look.rim || 0, env: look.rig === 'human' ? 0.55 : 0.4 });
+    const mat = makeMat({ glow: glowOf(look), glowI: look.glowI != null ? look.glowI : 2.4, glow2: look.glow2 || 0xff5a1a, glow2I: look.glow2I || 0, rim: look.rim || 0, env: look.rig === 'human' ? (key.startsWith('hero:') ? 0.95 : 0.6) : 0.4 });
     if (look.ghost) { mat.transparent = true; mat.opacity = look.ghost; mat.depthWrite = true; }
     const mesh = new T.SkinnedMesh(t.geo, mat);
     mesh.add(bones[0]);

@@ -74,7 +74,7 @@
     fastForward: (seconds) => { const r = AB.loop.fastForward(Number(seconds) || 0); return Object.assign(summary(), { ff: r }); },
     bot: (on) => { AB.game.setBot(on !== false); return AB.state.bot; },
     screens: () => (AB.game.screens ? AB.game.screens() : { current: AB.state && AB.state.screen, history: [] }),
-    fps: () => ({ fps: AB.loop.fps, tier: AB.quality.tier, auto: AB.quality.auto, measured: AB.quality.lastMeasured, calls: AB.core.stats.calls, triangles: AB.core.stats.triangles, geometries: AB.core.stats.geometries, textures: AB.core.stats.textures }),
+    fps: () => ({ fps: AB.loop.fps, tier: AB.quality.tier, scale: AB.quality.renderScale, auto: AB.quality.auto, measured: AB.quality.lastMeasured, calls: AB.core.stats.calls, triangles: AB.core.stats.triangles, geometries: AB.core.stats.geometries, textures: AB.core.stats.textures }),
     setQuality: (t) => { AB.quality.set(t, { auto: false, force: true }); return AB.quality.tier; },
     // extras for tools
     render: (on) => { AB.loop.render = on !== false; return AB.loop.render; },

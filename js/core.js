@@ -201,7 +201,7 @@ AB.store = {
 // ======================================================================================
 {
   const TIERS = {
-    high:   { tier: 'high',   shadows: true, shadowMapSize: 4096, foliageShadows: true,  bloom: true,  grass: 30000, pixelRatio: 2,   msaa: 4, particles: 1.0,  drawDistance: 320, detail: 1.0, sharpen: 0.7, texDetail: 0.65 },
+    high:   { tier: 'high',   shadows: true, shadowMapSize: 2048, foliageShadows: true,  bloom: true,  grass: 24000, pixelRatio: 2,   msaa: 2, particles: 1.0,  drawDistance: 320, detail: 1.0, sharpen: 0.7, texDetail: 0.65 },
     medium: { tier: 'medium', shadows: true, shadowMapSize: 1024, foliageShadows: true,  bloom: true,  grass: 12000, pixelRatio: 1.5, msaa: 2, particles: 0.7,  drawDistance: 240, detail: 0.75, sharpen: 0.5, texDetail: 0.5 },
     low:    { tier: 'low',    shadows: true, shadowMapSize: 1024, foliageShadows: false, bloom: false, grass: 4000,  pixelRatio: 1,   msaa: 0, particles: 0.45, drawDistance: 180, detail: 0.5, sharpen: 0.3, texDetail: 0 }
   };
@@ -233,6 +233,10 @@ AB.store = {
   if (AB.settings.quality === 'auto' && !TIERS[autoTier]) { autoTier = detectTier(); AB.store.set(AUTO_KEY, autoTier); }
   const startTier = AB.settings.quality !== 'auto' && TIERS[AB.settings.quality] ? AB.settings.quality : (TIERS[autoTier] ? autoTier : 'medium');
   const meas = { on: false, t: 0, frames: 0, rounds: 0 };
+  // v5 dynamic resolution: every second, compare the real frame rate with the target and nudge the render scale
+  // (down fast when slow, up slowly when there is headroom). Keeps play smooth on any GPU; the sharpen pass hides
+  // most of the softness. The tier step-down above still runs when even the lowest scale is too slow.
+  const dyn = { t: 0, n: 0, cool: 3, scale: 1, MIN: 0.6, TARGET: 55 };
   AB.quality = {
     TIERS,
     tier: startTier,
@@ -250,7 +254,25 @@ AB.store = {
     },
     // Start a 3 s fps measurement (call after each level load). When auto, steps down a tier if slow.
     measure() { meas.on = true; meas.t = 0; meas.frames = 0; meas.rounds = 0; },
+    get renderScale() { return dyn.scale; },
+    get _dyn() { return dyn; },
+    dynamic: true,
     _frame(realDt) {
+      // wall-clock frame time (the loop caps realDt at 0.1 s, which would hide how slow a slow device really is)
+      const now = performance.now(), wdt = dyn.last ? (now - dyn.last) / 1000 : 0;
+      dyn.last = now;
+      if (AB.loop.render && AB.quality.dynamic && wdt > 0 && wdt < 0.6) {
+        dyn.t += wdt; dyn.n++; dyn.cool -= wdt;
+        if (dyn.t >= 1) {
+          const fps = dyn.n / dyn.t, prev = dyn.scale;
+          dyn.t = 0; dyn.n = 0;
+          if (dyn.cool <= 0) {
+            if (fps < dyn.TARGET - 3 && dyn.scale > dyn.MIN) { dyn.scale = Math.max(dyn.MIN, dyn.scale * (fps < 35 ? 0.82 : 0.9)); dyn.cool = 1.5; }
+            else if (fps > dyn.TARGET + 3.5 && dyn.scale < 1) { dyn.scale = Math.min(1, dyn.scale * 1.07); dyn.cool = 4; }
+            if (dyn.scale !== prev && AB.core && AB.core.resize) AB.core.resize();
+          }
+        }
+      }
       if (!meas.on || !AB.loop.render) return;
       meas.t += realDt; meas.frames++;
       if (meas.t < 3) return;
@@ -742,7 +764,7 @@ AB.store = {
       // portrait phones: keep ~37 deg of horizontal view (a fixed 52 deg vertical FOV is a 25 deg slit at 390x844)
       if (AB.cam) { const a = w / h; AB.cam.baseFov = a < 1 ? Math.min(74, 2 * Math.atan(Math.tan(26 * Math.PI / 180) / Math.sqrt(a)) * 180 / Math.PI) : 52; }
       if (!AB.renderer) return;
-      const pr = Math.min(window.devicePixelRatio || 1, AB.quality.settings.pixelRatio, 2);
+      const pr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, AB.quality.settings.pixelRatio, 2) * (AB.quality.renderScale || 1));
       AB.renderer.setPixelRatio(pr);
       AB.renderer.setSize(w, h, false);
       core.canvas.style.width = w + 'px';
@@ -753,7 +775,8 @@ AB.store = {
         p.composer.setSize(w, h);
         // UnrealBloomPass ignores .resolution after construction; setSize drives its mip chain. Below HIGH the chain
         // starts at quarter resolution (4x fewer bloom pixels, the same soft glow).
-        if (AB.quality.tier !== 'high') p.bloom.setSize(Math.round(w * pr * 0.5), Math.round(h * pr * 0.5));
+        // v5: half-resolution bloom on every tier (it is a blur; full resolution cost 4x the pixels for no visible gain)
+        p.bloom.setSize(Math.round(w * pr * 0.5), Math.round(h * pr * 0.5));
         p.fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr));
         p.uniforms.uRes.value.set(w * pr, h * pr);
       }
@@ -838,7 +861,7 @@ AB.store = {
   let shots = null, shotIdx = 0, shotT = 0, shotOpts = null;
   // v4 feel: orbit input eases toward a target angle (no jitter from raw mouse / touch deltas), the focus leads the
   // walking direction, and running widens the view and pulls the camera back a little
-  let yawT = 0, pitchT = 0.3, yawOut = NaN, pitchOut = NaN, speedK = 0;
+  let yawT = 0, pitchT = 0.3, yawOut = NaN, pitchOut = NaN, speedK = 0, bigK = 0;
   const lead = new V();
   const cam = AB.cam = {
     mode: 'follow',            // 'follow' | 'cinematic' | 'fixed'
@@ -958,13 +981,15 @@ AB.store = {
       const vx = t.vel ? t.vel.x : 0, vz = t.vel ? t.vel.z : 0, lk2 = lk ? 0.12 : 0.3;
       let lx = vx * lk2, lz = vz * lk2; const ll = Math.hypot(lx, lz); if (ll > 1.8) { lx *= 1.8 / ll; lz *= 1.8 / ll; }
       lead.x = U.damp(lead.x, lx, 2.6, rdt); lead.z = U.damp(lead.z, lz, 2.6, rdt);
-      lookPt.x += lead.x; lookPt.z += lead.z;
+      lookPt.x += lead.x; lookPt.z += lead.z; lookPt.y += bigK * 0.3;
       if (cam.focus.distanceToSquared(lookPt) > 400) { cam.focus.copy(lookPt); lead.set(0, 0, 0); }
       cam.focus.x = U.damp(cam.focus.x, lookPt.x, 14, rdt);
       cam.focus.z = U.damp(cam.focus.z, lookPt.z, 14, rdt);
       cam.focus.y = U.damp(cam.focus.y, lookPt.y, 7, rdt);
       // collision: allowed distance
-      const want = cam.dist + speedK * 1.1;
+      // v5: facing a big monster (troll, warden, boss), pull back and look a little higher so it fits the frame
+      bigK = U.damp(bigK, lk && lk.height ? Math.max(0, Math.min(4, lk.height - 2.2)) : 0, 2, rdt);
+      const want = cam.dist + speedK * 1.1 + bigK * 1.15;
       let allowed = want;
       place(desired, cam.focus, want);
       if (AB.world && AB.world.heightAt) {

@@ -37,3 +37,8 @@ This repo is Pedro's only. Keep all work on this game here — never in Dad's wo
 - **Movement:** turns keep momentum, quick pivots on reversal, faster walk (5.6) and run (x1.5, eases in). Touch and gamepad auto-run when the stick is pushed all the way.
 - **Camera:** smoothed orbit, looks ahead of the direction of travel, wider view and pulled back while running.
 - **Graphics:** shared micro-detail layer on terrain and props (close-range grit, pits, cracks; off on Low), 4096 shadows and 16x anisotropic filtering on High, contrast-adaptive sharpening and split-tone grade.
+
+## v5 upgrade (Dec 2026)
+- **FPS:** dynamic resolution (holds ~55-60 FPS by lowering render scale down to 60% only when needed, then raising it back), half-resolution bloom on every tier, High tier uses 2048 shadows, 2x MSAA and 24k grass.
+- **Heroes:** steel and bronze armour for all seven (plate or scale cuirass, gorget, layered pauldrons with gilt rims, vambraces, greaves, heavier capes); Brakka wears a horned helm, Rook a crested one. Shinier metal (stronger reflections).
+- **Monsters:** bigger bodies with matching reach and collision (trolls 3.8 m, wolves 1.75 m, spiders, wyrms, sentinels, wraiths all larger); new horns, tusks, back spikes and sabre fangs; glowing eyes on brigands and cultists. The camera pulls back when you face a big monster.
