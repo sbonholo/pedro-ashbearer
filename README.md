@@ -15,7 +15,7 @@ Made by **Pedro** with Claude.
 | `css/style.css`, `css/fonts.css` | styles; self-hosted fonts (`fonts/*.woff2`) |
 | `js/boot.js` | loads everything in order, progress bar, "tap to reload" error toast |
 | `js/content.js` | game data (acts, events, items, text) |
-| `js/core.js` … `js/main.js` | engine modules, loaded in this order: core, textures, world, actors, vfx, combat, ui, audio, game, main |
+| `js/core.js` … `js/main.js` | engine modules, loaded in this order: core, textures, world, actors, vfx, combat, powers, ui, audio, game, main |
 | `vendor/three.bundle.js` | three.js 0.170.0 + addons (no CDN at runtime) |
 | `tools/` | `vendor.mjs` (rebuild vendor + fonts from npm), `build.mjs` (minified copy in `dist/` for publishing) |
 
@@ -43,3 +43,15 @@ This repo is Pedro's only. Keep all work on this game here — never in Dad's wo
 - **Heroes:** steel and bronze armour for all seven (plate or scale cuirass, gorget, layered pauldrons with gilt rims, vambraces, greaves, heavier capes); Brakka wears a horned helm, Rook a crested one. Shinier metal (stronger reflections).
 - **Monsters:** bigger bodies with matching reach and collision (trolls 3.8 m, wolves 1.75 m, spiders, wyrms, sentinels, wraiths all larger); new horns, tusks, back spikes and sabre fangs; glowing eyes on brigands and cultists. The camera pulls back when you face a big monster.
 - **v5.1 phones:** modern phones (Apple GPU, recent Adreno / Mali-G / Immortalis / Xclipse) start on Medium instead of Low (auto-detect re-runs once, new key `ashbearer_v5_autotier`); Medium now uses the full terrain shader; dynamic resolution never drops below ~1.2 device pixels per CSS pixel and climbs to the screen's real density (max 2x) when there is headroom; a tier only steps down after resolution has hit its floor.
+
+## v6 superpowers (Dec 2026)
+`js/powers.js`: every hero has one superpower, charged by fighting (hits dealt and taken, plus a trickle in battle; the meter is saved in the run). Fire it with **R**, the glowing lightning touch button, or gamepad right-stick click. Companions use theirs on their own.
+| Hero | Superpower |
+|---|---|
+| Wren | Emberheart Nova: fire blast 10 m, knockback, stagger |
+| Ysolde | Shadow Dance: blinks between up to 7 foes, untouchable |
+| Brakka | Earthshaker: slam 8.5 m, stuns foes, Guard on nearby friends |
+| Neve | Arrow Storm: 2 s rain of arrows on the biggest group, marks them |
+| Maddoc | Dawnlight: revives the fallen, heals 60%, cleanses, burns nearby foes |
+| Rook | Blade Tempest: 2.6 s steerable whirlwind |
+| Tamsin | War Anthem: knockback 9 m, party +25% damage and regen |

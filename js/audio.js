@@ -254,6 +254,10 @@
       case 'victory': { const d = o(); [0, 4, 7, 12].forEach((s, i) => tone(d, { type: 'sawtooth', f: midi(62 + s), t: i * 0.09, a: 0.02, d: 1.2 - i * 0.15, g: 0.035 })); break; }
       case 'downed': { const d = o(); tone(d, { type: 'sine', f: 70, f2: 50, d: 0.5, g: 0.35 }); tone(d, { type: 'sine', f: 70, f2: 50, t: 0.28, d: 0.5, g: 0.25 }); chime([311, 233], 0.03, 2, 0.6, 0.1); break; }
       case 'fallen': chime([220, 207.65, 174.6], 0.05, 3.5, 0.8); break;
+      // v6 superpowers: a rising charge, then a deep boom with a bright ring; 'superready' is a short bright fanfare
+      case 'super': { const d = outNode(pl, 0.5); noise(d, { f: 300, f2: 3200, a: 0.25, d: 0.45, g: 0.16, q: 0.9 }); tone(d, { type: 'sine', f: 70, f2: 32, t: 0.3, a: 0.01, d: 1.4, g: 0.7 }); noise(d, { type: 'lowpass', f: 2400, f2: 180, t: 0.3, a: 0.01, d: 1.2, g: 0.45, brown: true }); [1, 1.5, 2, 3].forEach((k, i) => tone(d, { type: 'sine', f: 392 * k, t: 0.32 + i * 0.05, a: 0.02, d: 1.8, g: 0.045 / (1 + i * 0.3) })); break; }
+      case 'superready': chime([523.25, 659.25, 783.99, 1046.5], 0.045, 1.4, 0.5); break;
+      case 'superhit': { const d = o(); tone(d, { type: 'sine', f: 180, f2: 60, d: 0.25, g: 0.28 }); noise(d, { f: 1400, f2: 500, d: 0.16, g: 0.14, q: 1 }); break; }
       case 'perfect': { const d = o(); tone(d, { type: 'sine', f: 1760, d: 0.6, g: 0.06 }); tone(d, { type: 'sine', f: 2637, t: 0.04, d: 0.5, g: 0.04 }); noise(d, { f: 600, f2: 3000, d: 0.3, g: 0.06 }); break; }
       case 'interrupt': { const d = o(); noise(d, { f: 2400, d: 0.06, g: 0.2, q: 0.8 }); metal(d, 700, 0.06, 0.4); break; }
       case 'whisper': { const d = outNode({ g: 1, pan: (R() - 0.5) * 1.2 }, 0.9); noise(d, { f: 2600, f2: 1800, a: 0.6, d: 2.2, g: 0.05, q: 6 }); tone(d, { type: 'sine', f: 55, a: 1, d: 2.5, g: 0.12 }); break; }

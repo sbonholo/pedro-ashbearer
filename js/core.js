@@ -420,17 +420,17 @@ AB.store = {
 // ======================================================================================
 {
   const ACTIONS = ['attack', 'skill1', 'skill2', 'ember', 'dodge', 'interact', 'switch1', 'switch2', 'switch3', 'switch4',
-    'pause', 'inventory', 'party', 'target', 'map', 'sprint'];
+    'pause', 'inventory', 'party', 'target', 'map', 'sprint', 'super'];
   const KEYMAP = {
     KeyJ: 'attack', KeyK: 'skill1', KeyL: 'skill2', KeyQ: 'ember', Space: 'dodge', KeyE: 'interact',
     Digit1: 'switch1', Digit2: 'switch2', Digit3: 'switch3', Digit4: 'switch4',
     Numpad1: 'switch1', Numpad2: 'switch2', Numpad3: 'switch3', Numpad4: 'switch4',
     Escape: 'pause', KeyP: 'pause', KeyI: 'inventory', Tab: 'party', KeyF: 'target', KeyM: 'map',
-    ShiftLeft: 'sprint', ShiftRight: 'sprint'
+    ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyR: 'super'
   };
   const MOVEKEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   const PAD = { 2: 'attack', 3: 'skill1', 4: 'skill2', 5: 'ember', 0: 'dodge', 1: 'interact', 9: 'pause', 8: 'inventory',
-    12: 'switch1', 13: 'switch3', 14: 'switch4', 15: 'switch2', 10: 'target', 7: 'attack', 6: 'sprint' };
+    12: 'switch1', 13: 'switch3', 14: 'switch4', 15: 'switch2', 10: 'target', 7: 'attack', 6: 'sprint', 11: 'super' };
 
   let pending = new Set(), stepPressed = new Set();
   const heldKeys = new Set();        // KeyboardEvent.code currently down

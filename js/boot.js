@@ -64,6 +64,7 @@
     ['js/actors.js', 235],
     ['js/vfx.js', 75],
     ['js/combat.js', 120],
+    ['js/powers.js', 12],
     ['js/ui.js', 90],
     ['js/audio.js', 40],
     ['js/game.js', 80],

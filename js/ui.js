@@ -47,6 +47,7 @@
     flask: '<path d="M9.5 3h5M10.5 3v5.5L5.5 17a2.5 2.5 0 0 0 2.2 3.8h8.6a2.5 2.5 0 0 0 2.2-3.8l-5-8.5V3"/><path d="M7.5 14h9"/>',
     fire: '<path d="M12 21c-3.9 0-6.5-2.5-6.5-6 0-4 3.5-6 4-10 2.5 1.5 4.2 3.6 4.7 6 .8-.8 1.3-2 1.4-3 1.8 1.6 2.9 4.2 2.9 7 0 3.5-2.6 6-6.5 6z"/>',
     star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/>',
+    power: '<path d="M13.5 2L5 13.5h6L10 22l9-12h-6.2z"/>',
     crown: '<path d="M4 18h16M5 18L4 7l5 4 3-6 3 6 5-4-1 11"/>',
     swords: '<path d="M5 5l14 14M19 5L5 19M3 9l6-6M15 21l6-6M3 15l6 6M15 3l6 6"/>',
     chest: '<path d="M4 10h16v9H4zM4 10c0-3 2-5 8-5s8 2 8 5"/><path d="M11 12.5h2v2h-2z"/>',
@@ -207,6 +208,7 @@
       row(key('J') + ' or click', 'Attack. Keep pressing for a three-blow combo') +
       row(key('K') + ' ' + key('L'), 'First and second skill (right click is the first skill)') +
       row(key('Q'), 'Wren: Wield the Emberheart. Others: use an item from the pack') +
+      row(key('R'), 'Superpower. Fighting fills its ring; when it glows, unleash your hero\'s super power') +
       row(key('Space'), 'Dodge roll. Roll just before a blow lands for a perfect dodge') +
       row(key('E'), 'Interact: open chests, make camp, trade, investigate') +
       row(key('F'), 'Lock on to a foe and cycle targets') +
@@ -220,6 +222,7 @@
       row(icon('roll'), 'Roll out of the way of marked ground and blows') +
       row(icon('blades') + icon('shield'), 'Skills. The ring fills while they recover') +
       row(icon('shard'), 'Wren: Wield the Emberheart. Others: use an item') +
+      row(icon('power'), 'Superpower. Fighting fills its ring; tap it when it glows') +
       row(icon('hand'), 'Appears near chests, camps, havens and strangers') +
       row('Portraits', 'Tap a face to take control of that hero') + '</ul>';
     return '<div class="ab-help"><h3 class="ab-h3">' + icon('book') + 'How to play</h3>' +
@@ -265,7 +268,7 @@
     const abil = (focus.abilities || []).map((a) => {
       const s = secs(a);
       return '<li>' + icon(abilityIcon(focus.id, a)) + '<span><b>' + esc(a.name) + '</b> <small class="ab-dim">' + (s ? 'every ' + s + ' s' : 'at will') + '</small><br>' + esc(rt(a.text)) + '</span></li>';
-    }).join('');
+    }).join('') + superLi(focus.id, false);
     const isOn = f && m.chosen.includes(f.id);
     return '<div class="ab-pick ab-hit">' +
       '<header class="ab-pick-h">' + kicker('Road No. ' + m.seed) + '<h2 class="ab-display">Choose your fellowship</h2>' +
@@ -380,7 +383,7 @@
         '<p class="ab-label ab-dim">' + esc(c.role) + ' &middot; ' + (u.alive ? u.hp + ' / ' + u.maxHp + ' HP' : esc(u.fell || 'Fallen')) + '</p>' +
         (u.alive ? '<span class="ab-bar is-hp"><i style="width:' + (u.hp / u.maxHp * 100).toFixed(0) + '%"></i></span>' : '') + (st ? '<div class="ab-pips">' + st + '</div>' : '') +
         '<p class="ab-small"><b>' + esc(c.trait.name) + '.</b> ' + esc(rt(c.trait.text)) + '</p>' +
-        '<ul class="ab-abil is-compact">' + c.abilities.map((a) => '<li>' + icon(abilityIcon(u.id, a)) + '<span><b>' + esc(a.name) + '</b> <small class="ab-dim">' + (secs(a) ? 'every ' + secs(a) + ' s' : 'at will') + '</small></span></li>').join('') + '</ul></div></div>';
+        '<ul class="ab-abil is-compact">' + c.abilities.map((a) => '<li>' + icon(abilityIcon(u.id, a)) + '<span><b>' + esc(a.name) + '</b> <small class="ab-dim">' + (secs(a) ? 'every ' + secs(a) + ' s' : 'at will') + '</small></span></li>').join('') + superLi(u.id, true) + '</ul></div></div>';
     };
     const boons = r.boons.map((id) => BOONS[id]).filter(Boolean);
     return folio(kicker('Road No. ' + r.seed) + '<h2 class="ab-display">Your fellowship</h2>' + orn + '<div class="ab-members">' + r.party.map(card).join('') + '</div>' +
@@ -634,7 +637,12 @@
   let bossState = '';
 
   // ---------------------------------------------------------------------------------- ability bar (desktop)
-  const SLOT_KEYS = { attack: 'J', skill1: 'K', skill2: 'L', ember: 'Q', dodge: 'Space' };
+  const SLOT_KEYS = { attack: 'J', skill1: 'K', skill2: 'L', ember: 'Q', super: 'R', dodge: 'Space' };
+  // v6 superpower line for the pick and fellowship screens
+  function superLi(id, compact) {
+    const p = AB.powers && AB.powers.DEF[id]; if (!p) return '';
+    return '<li class="is-super">' + icon('power') + '<span><b>' + esc(p.name) + '</b> <small class="ab-dim">superpower</small>' + (compact ? '' : '<br>' + esc(p.text)) + '</span></li>';
+  }
   let abilKey = '';
   function quickItemInfo() {
     const r = AB.state.run; if (!r) return null;
@@ -647,6 +655,7 @@
     for (const s of ['attack', 'skill1', 'skill2']) if (cd[s]) out.push({ s, name: cd[s].name, icon: abilityIcon(u.id, u.slots[s]), c: cd[s] });
     if (cd.ember) out.push({ s: 'ember', name: cd.ember.name.replace('Wield the ', ''), icon: 'shard', c: cd.ember, ember: true });
     else { const q = quickItemInfo(); out.push({ s: 'ember', name: q ? q.name : 'No item', icon: q ? itemIcon(q.id) : 'bag', c: null, item: true, none: !q }); }
+    if (AB.powers && AB.powers.def(u)) out.push({ s: 'super', name: AB.powers.def(u).short, icon: 'power', c: null, super: true });
     out.push({ s: 'dodge', name: 'Roll', icon: 'roll', c: null, dodge: true });
     return out;
   }
@@ -656,7 +665,7 @@
     const ab = ref('abil');
     if (k !== abilKey) {
       abilKey = k;
-      ab.innerHTML = list.map((x) => '<div class="hud-slot' + (x.ember ? ' is-ember' : '') + (x.item ? ' is-item' : '') + (x.none ? ' is-none' : '') + '" data-slot="' + x.s + '">' +
+      ab.innerHTML = list.map((x) => '<div class="hud-slot' + (x.ember ? ' is-ember' : '') + (x.super ? ' is-super' : '') + (x.item ? ' is-item' : '') + (x.none ? ' is-none' : '') + '" data-slot="' + x.s + '">' +
         '<span class="hud-slot-i">' + icon(x.icon) + '<i class="hud-sweep"></i><b class="hud-cdn"></b></span><kbd>' + SLOT_KEYS[x.s] + '</kbd><span class="hud-slot-n ab-label">' + esc(x.name) + '</span></div>').join('');
       ab._slots = Array.from(ab.children).map((el) => ({ el, sweep: el.querySelector('.hud-sweep'), n: el.querySelector('.hud-cdn') }));
     }
@@ -666,6 +675,7 @@
       const s = o.el.dataset.slot;
       let left = 0, total = 1, ready = true;
       if (s === 'dodge') { left = Math.max(0, u.dodgeCd || 0); total = (T.dodgeDur || 0.42) + (T.dodgeRecover || 0.3); ready = left <= 0; }
+      else if (s === 'super') { const ch = AB.powers.charge(u); set(o.sweep, '--p', (1 - ch).toFixed(3)); set(o.n, 'text', ch < 1 ? String(Math.floor(ch * 100)) : ''); set(o.el, '.is-full', AB.powers.ready(u)); set(o.el, '.is-ready', AB.powers.ready(u)); continue; }
       else if (cd[s]) { left = Math.max(0, cd[s].left); total = cd[s].total || 1; ready = cd[s].ready; }
       const f = left > 0 ? U.clamp(left / total, 0, 1) : 0;
       set(o.sweep, '--p', f.toFixed(3));
@@ -675,7 +685,7 @@
   }
 
   // ---------------------------------------------------------------------------------- touch thumb cluster
-  const TB = ['attack', 'dodge', 'skill1', 'skill2', 'ember', 'interact'];
+  const TB = ['attack', 'dodge', 'skill1', 'skill2', 'ember', 'super', 'interact'];
   let touchSlots = null, touchKey = '';
   function buildTouch() {
     touchEl.innerHTML = TB.map((a) => '<button type="button" class="ab-tb" data-t="' + a + '" aria-label="' + a + '"><span class="ab-tb-i"></span><i class="ab-tb-sweep"></i><b class="ab-tb-n"></b><span class="ab-tb-l ab-label"></span></button>').join('') +
@@ -711,6 +721,9 @@
       setI('skill2', cd.skill2 ? abilityIcon(u.id, u.slots.skill2) : 'star', '');
       if (cd.ember) setI('ember', 'shard', ''); else setI('ember', q ? itemIcon(q.id) : 'bag', '');
       setI('interact', 'hand', p ? p.text : '');
+      setI('super', 'power', '');
+      touchSlots.super.el.hidden = !(AB.powers && AB.powers.def(u));
+      if (AB.powers && AB.powers.def(u)) touchSlots.super.el.setAttribute('aria-label', 'Superpower: ' + AB.powers.def(u).name);
       touchSlots.ember.el.classList.toggle('is-ember', !!cd.ember);
       touchSlots.ember.el.classList.toggle('is-item', !cd.ember);
       touchSlots.ember.el.classList.toggle('is-none', !cd.ember && !q);
@@ -721,6 +734,7 @@
       touchSlots.ember.el.setAttribute('aria-label', cd.ember ? cd.ember.name : q ? 'Use ' + q.name : 'No item to use');
     }
     set(touchSlots.interact.el, 'hidden', !p);
+    if (AB.powers && touchSlots.super) { const ch = AB.powers.charge(u), rd = AB.powers.ready(u); set(touchSlots.super.sw, '--p', (1 - ch).toFixed(3)); set(touchSlots.super.el, '.is-full', rd); set(touchSlots.super.el, '.is-cool', !rd); }
     const T = AB.combat.TUNE || {};
     for (const a of ['attack', 'skill1', 'skill2', 'ember', 'dodge']) {
       const s = touchSlots[a];
@@ -1076,6 +1090,7 @@
     switch: { kbm: 'Keys 1 to 4, or a click on a portrait, take control of another hero.', touch: 'Tap a face at the top to take control of another hero.' },
     corruption: { kbm: 'Corruption 40: Wren hits harder, but at 100 the Emberheart claims her. Camps and shrines steady her.', touch: 'Corruption 40: Wren hits harder, but at 100 the Emberheart claims her. Camps and shrines steady her.' },
     supplies: { kbm: 'Every 60 m of road eats a ration. At 0 supplies the fellowship starves and Hope fades.', touch: 'Every 60 m of road eats a ration. At 0 supplies the fellowship starves and Hope fades.' },
+    super: { kbm: 'Superpower ready! Press R to unleash it. Every hero has a different one.', touch: 'Superpower ready! Tap the glowing lightning button. Every hero has a different one.' },
     camp: { kbm: 'Campfires are checkpoints: if Wren falls, the road rewinds to the last one.', touch: 'Campfires are checkpoints: if Wren falls, the road rewinds to the last one.' }
   };
   function hint(id) {
@@ -1136,6 +1151,8 @@
       B.on('victory', ({ kind, chips }) => {
         banner(kind === 'boss' ? 'The great foe falls' : kind === 'elite' ? 'The guardian falls' : 'The way is clear', (chips || []).map((c) => c.text).join('  ·  '), 'victory');
       });
+      B.on('super', ({ unit, power }) => { if (unit && power && AB.state.screen === 'play') banner(power.name, String(unit.name || '').split(' ')[0] + ' unleashes', 'super'); });
+      B.on('super:ready', ({ unit }) => { if (unit && unit === AB.combat.controlled()) hint('super'); });
       B.on('zone', ({ name }) => { if (name && AB.state.screen === 'play') banner(name, AB.state.run ? 'Act ' + ROMAN[Math.min(3, AB.state.run.act)] : '', 'zone'); });
       B.on('checkpoint', () => { toastQ.push({ text: 'Checkpoint: the road will rewind to this fire', kind: 'info' }); });
       B.on('memorial', ({ ids }) => { memorialNote = 'A cairn of stones for ' + (ids || []).map((id) => first((CMP[id] || {}).name || id)).join(' and ') + '.'; });

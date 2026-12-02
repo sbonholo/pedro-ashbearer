@@ -2116,6 +2116,8 @@
     clear, stopAll() { frozen = true; for (const u of units) { cancelAtk(u); u.action = null; u.vel.set(0, 0, 0); u.kb.set(0, 0, 0); } projs.length = 0; threats.length = 0; },
     // rules
     heal: healUnit, damage: dealDamage, addStatus, removeStatus, applyEffects, tryAbility, canFlee, flee: fleeNormal,
+    // v6 superpowers (js/powers.js) use these directly
+    knock, stagger, revive: reviveUnit, cleanse, hitStop,
     // the bot's fighting brain for the controlled hero (combat calls it itself while __ab.bot is on; game may call it too)
     botFight(u, dt) { if (u && u === controlled && isActive(u)) { botPilot(u, dt || AB.loop.STEP); return true; } return false; },
     // queries (read-only results; arrays are live or fresh as noted in INTERFACES.md)

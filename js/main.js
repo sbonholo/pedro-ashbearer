@@ -16,6 +16,7 @@
     ['actors', 'Waking the travellers', 2],
     ['vfx', 'Gathering embers', 1],
     ['combat', 'Sharpening blades', 1],
+    ['powers', 'Waking old powers', 1],
     ['audio', 'Tuning the wind', 1],
     ['game', 'Opening the road-book', 1]
   ];
