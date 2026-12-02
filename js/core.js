@@ -201,9 +201,9 @@ AB.store = {
 // ======================================================================================
 {
   const TIERS = {
-    high:   { tier: 'high',   shadows: true, shadowMapSize: 2048, foliageShadows: true,  bloom: true,  grass: 30000, pixelRatio: 2,   msaa: 4, particles: 1.0,  drawDistance: 320, detail: 1.0 },
-    medium: { tier: 'medium', shadows: true, shadowMapSize: 1024, foliageShadows: true,  bloom: true,  grass: 12000, pixelRatio: 1.5, msaa: 2, particles: 0.7,  drawDistance: 240, detail: 0.75 },
-    low:    { tier: 'low',    shadows: true, shadowMapSize: 1024, foliageShadows: false, bloom: false, grass: 4000,  pixelRatio: 1,   msaa: 0, particles: 0.45, drawDistance: 180, detail: 0.5 }
+    high:   { tier: 'high',   shadows: true, shadowMapSize: 4096, foliageShadows: true,  bloom: true,  grass: 30000, pixelRatio: 2,   msaa: 4, particles: 1.0,  drawDistance: 320, detail: 1.0, sharpen: 0.7, texDetail: 0.65 },
+    medium: { tier: 'medium', shadows: true, shadowMapSize: 1024, foliageShadows: true,  bloom: true,  grass: 12000, pixelRatio: 1.5, msaa: 2, particles: 0.7,  drawDistance: 240, detail: 0.75, sharpen: 0.5, texDetail: 0.5 },
+    low:    { tier: 'low',    shadows: true, shadowMapSize: 1024, foliageShadows: false, bloom: false, grass: 4000,  pixelRatio: 1,   msaa: 0, particles: 0.45, drawDistance: 180, detail: 0.5, sharpen: 0.3, texDetail: 0 }
   };
   const ORDER = ['low', 'medium', 'high'];
   // First-launch auto preset: phones and low-end / software GPUs -> low, tablets -> medium, others -> high.
@@ -632,17 +632,30 @@ AB.store = {
       uSat: { value: 1 },
       uContrast: { value: 1 },
       uFlash: { value: 0 },
+      uSharp: { value: 0 },
       uTint: { value: new THREE.Color(1, 1, 1) },
       uEmberColor: { value: new THREE.Color(0xff5a1f) }
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: [
-      'uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uGrain, uVignette, uEmber, uFade, uSat, uContrast, uFlash;',
+      'uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uGrain, uVignette, uEmber, uFade, uSat, uContrast, uFlash, uSharp;',
       'uniform vec3 uTint, uEmberColor; varying vec2 vUv;',
       'float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }',
       'void main(){',
       '  vec3 col = texture2D(tDiffuse, vUv).rgb;',
+      // contrast-adaptive sharpening (crisper textures; weaker on already-contrasty edges so it never rings)
+      '  if (uSharp > 0.0) {',
+      '    vec2 px = 1.0 / max(uRes, vec2(1.0));',
+      '    vec3 a = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb, b = texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb;',
+      '    vec3 c = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb, d = texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb;',
+      '    vec3 mn = min(min(min(a, b), min(c, d)), col), mx = max(max(max(a, b), max(c, d)), col);',
+      '    vec3 amp = clamp(min(mn, 1.0 - mx) / max(mx, 1e-3), 0.0, 1.0);',
+      '    vec3 w = -sqrt(amp) * uSharp * 0.2;',
+      '    col = clamp((col + (a + b + c + d) * w) / (1.0 + 4.0 * w), 0.0, 1.0);',
+      '  }',
       '  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));',
+      // gentle split tone: cool shadows, warm highlights (cinematic depth)
+      '  col *= mix(vec3(0.965, 0.985, 1.04), vec3(1.025, 1.0, 0.965), smoothstep(0.08, 0.7, l));',
       '  col = mix(vec3(l), col, uSat);',
       '  col = (col - 0.5) * uContrast + 0.5;',
       '  col *= uTint;',
@@ -753,6 +766,7 @@ AB.store = {
       const p = AB.post;
       if (p.composer) {
         p.bloom.enabled = q.bloom;
+        p.uniforms.uSharp.value = q.sharpen != null ? q.sharpen : 0;
         p.fxaa.enabled = q.msaa === 0;
         for (const rt of [p.composer.renderTarget1, p.composer.renderTarget2]) {
           if (rt.samples !== q.msaa) { rt.samples = q.msaa; rt.dispose(); }
@@ -822,6 +836,10 @@ AB.store = {
   const desired = new V(), tmp = new V(), lookPt = new V(), shakeOff = new V(), shotPos = new V(), shotLook = new V();
   let curDist = 7, shakeAmp = 0, shakeT = 0, shakeDur = 0.0001, kick = 0, kickT = 0, kickDur = 0.0001, lastFov = 0;
   let shots = null, shotIdx = 0, shotT = 0, shotOpts = null;
+  // v4 feel: orbit input eases toward a target angle (no jitter from raw mouse / touch deltas), the focus leads the
+  // walking direction, and running widens the view and pulls the camera back a little
+  let yawT = 0, pitchT = 0.3, yawOut = NaN, pitchOut = NaN, speedK = 0;
+  const lead = new V();
   const cam = AB.cam = {
     mode: 'follow',            // 'follow' | 'cinematic' | 'fixed'
     target: null,              // anything with .pos (Vector3, feet position) e.g. a Unit; optional .height (m)
@@ -845,6 +863,7 @@ AB.store = {
     },
     snap() {
       if (!cam.target || !cam.target.pos) return;
+      lead.set(0, 0, 0); yawT = cam.yaw; pitchT = cam.pitch;
       targetLook(lookPt);
       cam.focus.copy(lookPt);
       curDist = cam.dist;
@@ -906,39 +925,54 @@ AB.store = {
         return;
       }
       if (cam.mode !== 'follow' || !cam.target || !cam.target.pos) { applyToCamera(rdt); return; }
+      // someone else set yaw / pitch (snap, follow opts, a cutscene): adopt it as the new target
+      if (cam.yaw !== yawOut) yawT = cam.yaw;
+      if (cam.pitch !== pitchOut) pitchT = cam.pitch;
       // orbit + zoom
       if (inp.look.dx || inp.look.dy) {
-        cam.yaw -= inp.look.dx * 0.0048 * sens;
-        cam.pitch += inp.look.dy * 0.0036 * sens * (AB.settings.invertY ? -1 : 1);
+        yawT -= inp.look.dx * 0.0048 * sens;
+        pitchT += inp.look.dy * 0.0036 * sens * (AB.settings.invertY ? -1 : 1);
       }
       if (inp.zoom) cam.dist *= 1 + inp.zoom * 0.0011;
       cam.dist = U.clamp(cam.dist, cam.minDist, cam.maxDist);
-      cam.pitch = U.clamp(cam.pitch, cam.minPitch, cam.maxPitch);
+      pitchT = U.clamp(pitchT, cam.minPitch, cam.maxPitch);
       const idle = AB.loop.time - inp.lastLookT;
       // lock-on framing assist, else gentle recenter behind the moving target
       const lk = cam.lockOn && (cam.lockOn.pos || cam.lockOn);
       const t = cam.target;
       if (lk && lk.x != null && idle > 1.0) {
         const dx = t.pos.x - lk.x, dz = t.pos.z - lk.z;
-        if (dx * dx + dz * dz > 1) cam.yaw = U.dampAngle(cam.yaw, Math.atan2(dx, dz), cam.lockSoft ? 1.3 : 2.2, rdt);
+        if (dx * dx + dz * dz > 1) yawT = U.dampAngle(yawT, Math.atan2(dx, dz), cam.lockSoft ? 1.3 : 2.2, rdt);
       } else if (cam.autoRecenter && idle > 1.8 && (Math.abs(inp.move.x) + Math.abs(inp.move.y) > 0.2) && t.facing != null) {
-        cam.yaw = U.dampAngle(cam.yaw, t.facing + Math.PI, 0.9, rdt);
+        yawT = U.dampAngle(yawT, t.facing + Math.PI, 0.9 + (t.sprintK || 0) * 0.6, rdt);
       }
-      // focus
+      const ease = AB.settings.reducedMotion ? 60 : inp.device === 'touch' ? 20 : 28;
+      cam.yaw = U.dampAngle(cam.yaw, yawT, ease, rdt);
+      cam.pitch = U.damp(cam.pitch, pitchT, ease, rdt);
+      yawOut = cam.yaw; pitchOut = cam.pitch;
+      // running: wider view, a little further back
+      speedK = U.damp(speedK, t.sprintK || 0, 4, rdt);
+      cam._speedFov = AB.settings.reducedMotion ? 0 : speedK * 7;
+      // focus, leading the direction of travel (less while locked on, so the foe stays framed)
       targetLook(lookPt);
-      if (cam.focus.distanceToSquared(lookPt) > 400) cam.focus.copy(lookPt);
+      const vx = t.vel ? t.vel.x : 0, vz = t.vel ? t.vel.z : 0, lk2 = lk ? 0.12 : 0.3;
+      let lx = vx * lk2, lz = vz * lk2; const ll = Math.hypot(lx, lz); if (ll > 1.8) { lx *= 1.8 / ll; lz *= 1.8 / ll; }
+      lead.x = U.damp(lead.x, lx, 2.6, rdt); lead.z = U.damp(lead.z, lz, 2.6, rdt);
+      lookPt.x += lead.x; lookPt.z += lead.z;
+      if (cam.focus.distanceToSquared(lookPt) > 400) { cam.focus.copy(lookPt); lead.set(0, 0, 0); }
       cam.focus.x = U.damp(cam.focus.x, lookPt.x, 14, rdt);
       cam.focus.z = U.damp(cam.focus.z, lookPt.z, 14, rdt);
       cam.focus.y = U.damp(cam.focus.y, lookPt.y, 7, rdt);
       // collision: allowed distance
-      let allowed = cam.dist;
-      place(desired, cam.focus, cam.dist);
+      const want = cam.dist + speedK * 1.1;
+      let allowed = want;
+      place(desired, cam.focus, want);
       if (AB.world && AB.world.heightAt) {
         for (let i = 1; i <= 6; i++) {
           const f = i / 6;
           tmp.lerpVectors(cam.focus, desired, f);
           const g = AB.world.heightAt(tmp.x, tmp.z) + 0.45;
-          if (tmp.y < g) { allowed = Math.min(allowed, Math.max(cam.minDist * 0.6, cam.dist * (f - 1 / 6))); break; }
+          if (tmp.y < g) { allowed = Math.min(allowed, Math.max(cam.minDist * 0.6, want * (f - 1 / 6))); break; }
         }
       }
       if (cam.collide) {
@@ -987,7 +1021,7 @@ AB.store = {
     }
     c.position.copy(cam.position).add(shakeOff);
     c.lookAt(cam.focus.x + shakeOff.x * 0.4, cam.focus.y + shakeOff.y * 0.4, cam.focus.z + shakeOff.z * 0.4);
-    let fov = cam._shotFov || cam.baseFov;
+    let fov = cam._shotFov || (cam.baseFov + (cam.mode === 'follow' ? (cam._speedFov || 0) : 0));
     if (kickT > 0) { kickT = Math.max(0, kickT - rdt); fov += kick * Math.sin(Math.PI * (1 - kickT / kickDur)); }
     if (Math.abs(fov - lastFov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); lastFov = fov; }
   }

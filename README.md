@@ -4,7 +4,8 @@
 
 Made by **Pedro** with Claude.
 
-- Play (Claude Artifact): https://claude.ai/artifact/BHyTyDZsNZcYUHDxfm78ZR
+- Play (Claude Artifact, v4): https://claude.ai/artifact/3Srsrwdy6kaF3YeuViMUnV
+- Older v3 page: https://claude.ai/artifact/BHyTyDZsNZcYUHDxfm78ZR
 - Play locally: open `index.html` (works from a static server, e.g. `npm run serve`, or straight from disk)
 
 ## Layout
@@ -31,3 +32,8 @@ Debug hooks in the browser console: `__ab.state()`, `__ab.fps()`, `__ab.bootTime
 
 ## Rules for this repo
 This repo is Pedro's only. Keep all work on this game here — never in Dad's work repos (beija, money, Arborium, Salsa, Gymgosh, etc.).
+
+## v4 upgrade (Dec 2026)
+- **Movement:** turns keep momentum, quick pivots on reversal, faster walk (5.6) and run (x1.5, eases in). Touch and gamepad auto-run when the stick is pushed all the way.
+- **Camera:** smoothed orbit, looks ahead of the direction of travel, wider view and pulled back while running.
+- **Graphics:** shared micro-detail layer on terrain and props (close-range grit, pits, cracks; off on Low), 4096 shadows and 16x anisotropic filtering on High, contrast-adaptive sharpening and split-tone grade.

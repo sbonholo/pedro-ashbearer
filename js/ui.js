@@ -247,7 +247,7 @@
       '<div class="ab-title-row">' + btn('Settings', 'panel', 'settings', { icon: 'gear', on: panel === 'settings' }) + btn('How to play', 'panel', 'help', { icon: 'book', on: panel === 'help' }) +
       btn('', 'sound', null, { icon: snd ? 'sound' : 'mute', cls: 'ab-iconly ab-sndbtn', aria: snd ? 'Sound is on. Turn it off' : 'Sound is off. Turn it on' }) + '</div>' +
       '</div>' +
-      '<p class="ab-title-foot ab-label">' + (isTouch() ? 'Left thumb walks, right thumb looks' : 'WASD to walk, mouse to look, J or click to strike') + '</p>' +
+      '<p class="ab-title-foot ab-label">' + (isTouch() ? 'Left thumb walks (push all the way to run), right thumb looks' : 'WASD to walk, Shift to run, mouse to look, J or click to strike') + '</p>' +
       '</div>' +
       (panel ? '<div class="ab-side ab-hit" role="dialog" aria-label="' + (panel === 'settings' ? 'Settings' : 'How to play') + '">' + btn('Close', 'panel', '', { icon: 'close', cls: 'ab-close ab-iconly', aria: 'Close' }) + (panel === 'settings' ? settingsHtml() : helpHtml()) + '</div>' : '') +
       '</div>';
@@ -1067,7 +1067,7 @@
   const hintQ = [];
   let hintEl = null, hintT = 0;
   const HINTS = {
-    move: { kbm: 'WASD to walk, Shift to run. Drag the mouse to look around.', touch: 'Drag on the left half to walk. Drag on the right half to look around.' },
+    move: { kbm: 'WASD to walk, Shift to run. Drag the mouse to look around.', touch: 'Drag on the left half to walk; push all the way to run. Drag on the right half to look around.' },
     fight: { kbm: 'J or click to strike again and again. K and L for skills. Space to roll.', touch: 'Tap the big button to strike, again and again. The arrow rolls you clear.' },
     telegraph: { kbm: 'Glowing ground shows where a blow will land. Roll out of it with Space.', touch: 'Glowing ground shows where a blow will land. Roll out of it.' },
     ember: { kbm: 'Q wields the Emberheart: a blast of fire around Wren. Every use adds Corruption.', touch: 'The ember button wields the Emberheart: a blast of fire around Wren. Every use adds Corruption.' },

@@ -713,6 +713,7 @@
       sh.uniforms.uSc0 = { value: new T.Vector4(cfg.scale[0], cfg.scale[1], cfg.scale[2], cfg.scale[3]) };
       sh.uniforms.uSc1 = { value: new T.Vector4(cfg.scale[4], cfg.rock[0], cfg.rock[1], ROAD_HALF) };
       sh.uniforms.uNoise = { value: AB.tex.noise() };
+      sh.uniforms.uDetail = { value: AB.tex.detail() }; sh.uniforms.uDetailK = { value: AB.tex.detailK };
       sh.uniforms.uTime = uniforms.uTime;
       sh.uniforms.uHeat = mat.userData.heat;
       sh.uniforms.uCrown = { value: act === 1 ? 1 : 0 };
@@ -724,7 +725,7 @@
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', [
           '#include <common>',
-          'uniform sampler2D tA0, tA1, tA2, tA3, tA4, tN0, tN1, tN2, tN3, tN4, uNoise;',
+          'uniform sampler2D tA0, tA1, tA2, tA3, tA4, tN0, tN1, tN2, tN3, tN4, uNoise, uDetail; uniform float uDetailK;',
           'uniform vec3 uTint0, uTint1, uTint2, uTint3, uTint4;',
           'uniform vec4 uSc0, uSc1; uniform float uTime, uHeat, uCrown, uGrassK; uniform sampler2D tGMask; uniform vec4 uGGrid; uniform vec3 uGRoot, uGDry;',
           'varying float vRoad; varying vec3 vZone; varying vec3 vMisc; varying vec3 vTW; varying vec3 vTN;',
@@ -777,6 +778,12 @@
           'if (uGrassK > 0.0) { vec4 gmk = texture2D(tGMask, (vTW.xz - uGGrid.xy) / uGGrid.zw); col.rgb = mix(col.rgb, mix(uGRoot, uGDry, gmk.g * 0.7), gmk.r * uGrassK * (1.0 - wRoad) * (1.0 - wRock)); }',
           'tn = mix(tn, tNorm(n4), wRock);',
           'hh = mix(hh, n4.a, wRock);',
+          // v4 close-range micro detail: grit, pits and hairline cracks on the ground the party walks on
+          '#ifndef TLOW',
+          '{ float dk = uDetailK * 1.15 * (1.0 - smoothstep(2.5, 24.0, length(vViewPosition)));',
+          '  if (dk > 0.002) { vec4 d1 = texture2D(uDetail, uvG * 1.7), d2 = texture2D(uDetail, uvR * 0.61 + 0.5);',
+          '    vec4 dd = mix(d1, d2, 0.35); tn.xy += (dd.xy * 2.0 - 1.0) * dk; col.rgb *= mix(1.0, 0.78 + dd.a * 0.44, dk * 0.6); } }',
+          '#endif',
           '#ifdef TLOW',
           'hh = 0.35 + (col.r + col.g) * 0.4;',
           '#endif',

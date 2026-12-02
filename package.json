@@ -1,7 +1,7 @@
 {
   "name": "ashbearer",
   "private": true,
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Ashbearer - 3D fantasy party RPG by Pedro",
   "scripts": {
     "vendor": "node tools/vendor.mjs",

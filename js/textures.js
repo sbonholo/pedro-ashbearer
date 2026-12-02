@@ -105,7 +105,7 @@
       const r = AB.renderer, gl = r && r.getContext(), ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
       const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
       softGL = /swiftshader|llvmpipe|software/i.test(name);
-      maxAniso = r ? Math.min(8, r.capabilities.getMaxAnisotropy()) : 4;
+      maxAniso = r ? Math.min(AB.quality.tier === 'high' ? 16 : 8, r.capabilities.getMaxAnisotropy()) : 4;
     } catch (e) { /* ignore */ }
     aniso = softGL && AB.quality.tier !== 'high' ? 1 : maxAniso;
     return aniso;
@@ -662,14 +662,57 @@
     return _water;
   }
 
+  // ======================================================================= v4 micro detail
+  // One shared tileable detail map (RG normal, A cavity), sampled at a much finer scale than each base texture and faded
+  // out with view distance. It gives every close surface crisp grain without bigger base textures (no extra boot time,
+  // ~1 MB of GPU memory). Patched into three's standard normal-map chunk once, so every normal-mapped
+  // MeshStandardMaterial gets it; materials opt out with defines.AB_NODETAIL. Off on the LOW tier.
+  let _detail = null, detailOn = false;
+  function detailTex() {
+    if (_detail) return _detail;
+    const N = 512, rng = AB.rng('tex:detail');
+    const grain = fbm(N, rng, 64, 2), mid = fbm(N, rng, 16, 3), pits = worley(N, 96, rng, 1), w2 = worley(N, 28, rng, 1);
+    const scr = fbm(N, rng, 12, 3, { ridged: true });
+    const h = norm(arr(N, (i) => grain[i] * 0.42 + mid[i] * 0.22 + sm(0.0, 0.09, w2.f2[i] - w2.f1[i]) * 0.14
+      - (1 - sm(0.0, 0.22, pits.f1[i])) * 0.22 - sm(0.86, 0.97, scr[i]) * 0.12));
+    _detail = dataTex(normalFrom(h, N, 5), N, false);
+    return _detail;
+  }
+  function patchDetailChunk() {
+    const k = AB.quality.settings && AB.quality.settings.texDetail;
+    if (!k || detailOn) return;
+    const SC = T.ShaderChunk, tex = detailTex();
+    const mark = 'mapN.xy *= normalScale;';
+    if (SC.normal_fragment_maps.indexOf(mark) < 0) return;
+    SC.normalmap_pars_fragment += '\n#if defined( USE_NORMALMAP_TANGENTSPACE ) && !defined( AB_NODETAIL )\nuniform sampler2D abDetailN;\n#endif\n';
+    SC.normal_fragment_maps = SC.normal_fragment_maps.replace(mark, mark + [
+      '',
+      '#ifndef AB_NODETAIL',
+      '{',
+      '  float abDk = ' + k.toFixed(2) + ' * (1.0 - smoothstep(1.5, 16.0, length(vViewPosition)));',
+      '  if (abDk > 0.002) {',
+      '    vec4 abD = texture2D(abDetailN, vNormalMapUv * 5.0);',
+      '    mapN.xy += (abD.xy * 2.0 - 1.0) * abDk;',
+      '    diffuseColor.rgb *= mix(1.0, 0.82 + abD.a * 0.36, abDk * 0.5);',
+      '  }',
+      '}',
+      '#endif'
+    ].join('\n'));
+    for (const id of ['standard', 'physical']) if (T.ShaderLib[id]) T.ShaderLib[id].uniforms.abDetailN = { value: tex };
+    detailOn = true;
+  }
+
   AB.tex = {
     get SIZE() { return BIG(); },
+    detail: detailTex,
+    get detailK() { return detailOn ? (AB.quality.settings.texDetail || 0) : 0; },
     names: NAMES,
     // init(progress?) -> Promise. Pre-builds the sets + cards the title level (act 1) needs, yielding to the browser
     // every ~40 ms so the loading screen keeps animating and its progress bar moves (progress(0..1)). Actor-only sets
     // are warmed after the first frame (idle time). Everything stays lazy-safe: get()/card() build on demand anyway.
     async init(progress) {
       AB.bus.on('quality', onQuality);
+      try { patchDetailChunk(); } catch (e) { console.warn('[AB.tex] detail layer off:', e); }
       const jobs = [];
       for (const n of ['stone', 'bark', 'wood', 'cloth', 'metal', 'rock', 'plaster', 'thatch', 'cobble', 'carving', 'basalt', 'grass', 'forest', 'mud', 'road']) jobs.push(() => AB.tex.get(n));
       jobs.push(noiseTex);

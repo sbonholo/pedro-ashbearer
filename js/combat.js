@@ -36,8 +36,10 @@
   // =====================================================================================================
   const TUNE = {
     // hero movement
-    heroSpeed: 5.4, bearerSpeed: 5.0, sprintMul: 1.3, accel: 40, decel: 30, actionSlow: 0.32,
-    catchup: 7.5, teleportDist: 36,
+    heroSpeed: 5.6, bearerSpeed: 5.2, sprintMul: 1.5, accel: 40, decel: 30, actionSlow: 0.32,
+    // v4 movement feel: momentum-keeping turns, quick pivots, auto-run on a fully pushed stick (touch / pad)
+    turnRate: 11, pivotDecel: 62, autoRunT: 0.4, sprintIn: 3.5, sprintOut: 7,
+    catchup: 9, teleportDist: 36,
     // dodge roll
     dodgeDur: 0.42, dodgeDist: 5.2, iframes: 0.35, dodgeRecover: 0.3, perfectWindow: 0.2, riposteT: 1.6,
     // hero actions
@@ -1483,6 +1485,24 @@
     AB.world.constrain(u.pos, u.radius);
     u.pos.y = groundY(u);
   }
+  // player steering: rotate the velocity toward the stick (keeps speed through curves instead of cutting the corner),
+  // brake hard on a reversal (a crisp pivot), then accelerate / slow to the wanted speed along the new heading
+  function playerSteer(u, vx, vz, dt) {
+    const cs = Math.hypot(u.vel.x, u.vel.z), ts = Math.hypot(vx, vz);
+    if (ts < 0.05 || cs < 0.6) { steerAccel(u, vx, vz, dt); return; }
+    const dot = (u.vel.x * vx + u.vel.z * vz) / (cs * ts);
+    if (dot < -0.35) {   // reversal: plant the feet
+      const m = TUNE.pivotDecel * dt, ns = Math.max(0, cs - m), k = ns / cs;
+      u.vel.x *= k; u.vel.z *= k;
+      if (ns < 0.6) steerAccel(u, vx, vz, dt);
+      return;
+    }
+    const ha = Math.atan2(u.vel.x, u.vel.z), hb = Math.atan2(vx, vz);
+    const d = U.wrapAngle(hb - ha), step = TUNE.turnRate * dt * (1 + (1 - dot) * 0.8);
+    const h = ha + (Math.abs(d) <= step ? d : Math.sign(d) * step);
+    const ns = ts > cs ? Math.min(ts, cs + TUNE.accel * dt) : Math.max(ts, cs - TUNE.decel * dt);
+    u.vel.x = Math.sin(h) * ns; u.vel.z = Math.cos(h) * ns;
+  }
   const speedOf = (u) => (u.id === BEARER_ID ? TUNE.bearerSpeed : TUNE.heroSpeed) * (u.status.weak ? 0.92 : 1);
   function startDodge(u, dx, dz) {
     const l = Math.hypot(dx, dz) || 1;
@@ -1519,10 +1539,14 @@
       else startDodge(u, fwdX(u.facing), fwdZ(u.facing));
       return;
     }
-    const sprint = !inCombat && inp.held('sprint') && !u.action ? TUNE.sprintMul : 1;
+    // run: Shift (keyboard), or a stick pushed all the way for a moment (touch / gamepad auto-run)
+    u.fullT = mag > 0.9 ? (u.fullT || 0) + dt : 0;
+    const wantRun = !inCombat && !u.action && mag > 0.5 && (inp.held('sprint') || (inp.device !== 'kbm' && u.fullT > TUNE.autoRunT));
+    u.sprintK = U.damp(u.sprintK || 0, wantRun ? 1 : 0, wantRun ? TUNE.sprintIn : TUNE.sprintOut, dt);
+    const sprint = 1 + (TUNE.sprintMul - 1) * u.sprintK;
     const sp = stunned ? 0 : speedOf(u) * sprint * (u.action ? TUNE.actionSlow : 1);
     const lunging = u.action && !u.action.fired && u.action.target && (Math.abs(u.vel.x) + Math.abs(u.vel.z) > 0.1);
-    if (!lunging) steerAccel(u, mx * sp, mz * sp, dt);
+    if (!lunging) { if (u.action || stunned) steerAccel(u, mx * sp, mz * sp, dt); else playerSteer(u, mx * sp, mz * sp, dt); }
     if (mag > 0.1 && !stunned && (!u.action || (!u.action.fired && !u.action.target))) u.facing = U.dampAngle(u.facing, Math.atan2(mx, mz), u.action ? 10 : 14, dt);
     if (stunned) return;
     if (inp.pressed('target')) cycleLock(u);

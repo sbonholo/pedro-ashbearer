@@ -228,6 +228,7 @@
   function makeMat(o = {}) {
     const m = new T.MeshStandardMaterial({ vertexColors: true, map: atlas.map, normalMap: atlas.normal, roughnessMap: atlas.orm, metalnessMap: atlas.orm, roughness: 1, metalness: 1 });
     m.normalScale.set(0.9, 0.9);
+    m.defines = { AB_NODETAIL: '' };   // atlas UVs: the shared tiling detail would land at a different scale per part
     m.envMap = envTex; m.envMapIntensity = o.env != null ? o.env : 0.55;
     m.userData.u = {
       uGlowColor: { value: col(o.glow != null ? o.glow : 0xff7b2e) }, uGlow: { value: o.glowI != null ? o.glowI : 0 },
