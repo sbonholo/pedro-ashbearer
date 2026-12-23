@@ -15,6 +15,7 @@ Made by **Pedro** with Claude.
 | `js/boot.js` | loads everything in order, progress bar, "tap to reload" error toast |
 | `js/content.js` | game data (acts, events, items, text) |
 | `js/core.js` … `js/main.js` | engine modules, loaded in this order: core, textures, world, actors, vfx, combat, ui, audio, game, main |
+| `js/tutorial-kit.js` | draws the first-journey tutorial (3 steps, `TUTORIAL` in `js/ui.js`; also in Pause > How to play); browser test in `tools/tutorial.test.mjs` |
 | `vendor/three.bundle.js` | three.js 0.170.0 + addons (no CDN at runtime) |
 | `tools/` | `vendor.mjs` (rebuild vendor + fonts from npm), `build.mjs` (minified copy in `dist/` for publishing) |
 

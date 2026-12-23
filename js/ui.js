@@ -357,7 +357,7 @@
       '<div class="ab-choices">' + btn('Resume', 'resume', null, { primary: true, icon: 'play' }) +
       btn('Settings', 'panel', 'settings', { icon: 'gear', on: panel !== 'help' }) + btn('How to play', 'panel', 'help', { icon: 'book', on: panel === 'help' }) +
       btn(AB.combat.inCombat || (AB.state.run && AB.state.run.party.some((m) => m.downed)) ? 'Return to the title (resume at the last fire)' : 'Save and return to the title', 'quit', null, { cls: 'ab-quiet', icon: 'close' }) + '</div></div>' +
-      '<div class="ab-pause-side">' + side + '</div></div>', 'is-pause', 'Paused');
+      '<div class="ab-pause-side">' + side + (panel === 'help' ? '<div class="ab-choices">' + btn('Play the tutorial', 'tutorial', null, { icon: 'play' }) + '</div>' : '') + '</div></div>', 'is-pause', 'Paused');
   }
   function inventoryHtml(m) {
     const slots = [];
@@ -500,6 +500,7 @@
       case 'boon': g.takeBoon(arg); break;
       case 'forge': g.forgeAct(arg); break;
       case 'resume': panel = null; g.resume(); break;
+      case 'tutorial': panel = null; g.resume(); runTutorial(true); break;
       case 'quit': panel = null; g.quitToTitle(); break;
       case 'use': g.useItem(Number(arg)); break;
       case 'drop': g.dropItem(Number(arg)); break;
@@ -1067,8 +1068,6 @@
   const hintQ = [];
   let hintEl = null, hintT = 0;
   const HINTS = {
-    move: { kbm: 'WASD to walk, Shift to run. Drag the mouse to look around.', touch: 'Drag on the left half to walk. Drag on the right half to look around.' },
-    fight: { kbm: 'J or click to strike again and again. K and L for skills. Space to roll.', touch: 'Tap the big button to strike, again and again. The arrow rolls you clear.' },
     telegraph: { kbm: 'Glowing ground shows where a blow will land. Roll out of it with Space.', touch: 'Glowing ground shows where a blow will land. Roll out of it.' },
     ember: { kbm: 'Q wields the Emberheart: a blast of fire around Wren. Every use adds Corruption.', touch: 'The ember button wields the Emberheart: a blast of fire around Wren. Every use adds Corruption.' },
     downed: { kbm: 'A friend is down. Stand beside them for two seconds to help them up.', touch: 'A friend is down. Stand beside them for two seconds to help them up.' },
@@ -1080,8 +1079,34 @@
   };
   function hint(id) {
     if (hintSeen[id] || AB.loop.fastForwarding || (AB.state && AB.state.bot) || hintQ.includes(id)) return;
+    if (TutorialKit.active() || performance.now() < tutQuiet) return;   // the tutorial speaks alone; the hint comes the next time
     hintQ.push(id);
   }
+  // ---------------------------------------------------------------------------------- tutorial (first journey): walk, look, strike
+  let tutQuiet = 0, tutFrom = null, tutYaw = null, tutLook = 0, tutBlows = 0, tutGod = false;
+  const playing = () => AB.state.screen === 'play' && !!AB.state.run;
+  const thumb = (x, y) => () => { const r = document.getElementById('ab-view').getBoundingClientRect(); return isTouch() ? { x: r.left + r.width * x, y: r.top + r.height * y, w: 0, h: 0 } : null; };
+  // the bubble keeps clear of the faces, the road map and the thumb buttons, like the hints
+  const place = { get side() { return innerWidth > 640 && innerHeight > 520 && !isTouch() ? 'bottom' : 'top'; }, get gap() { return innerWidth <= 640 ? 290 : innerHeight <= 520 ? 150 : isTouch() ? 210 : 196; } };
+  const step = (o) => Object.defineProperties(o, Object.getOwnPropertyDescriptors(place));
+  const TUTORIAL = [
+    step({ text: () => (isTouch() ? 'Drag on this side to walk. Follow the golden mark.' : 'Walk with W A S D. Follow the golden mark.'), at: thumb(0.24, 0.72), gesture: 'drag', wait: 20, ready: playing,
+      done: () => { const u = playing() && AB.combat.controlled(); if (!u) return false; tutFrom = tutFrom || { x: u.pos.x, z: u.pos.z }; return Math.hypot(u.pos.x - tutFrom.x, u.pos.z - tutFrom.z) > 5; } }),
+    step({ text: () => (isTouch() ? 'Drag on this side to look around.' : 'Drag the mouse to look around.'), at: thumb(0.7, 0.55), gesture: 'dragx', wait: 15, ready: playing,
+      done: () => { if (!playing()) return false; if (tutYaw === null) { tutYaw = AB.cam.yaw; tutLook = AB.input.lastLookT; } return AB.input.lastLookT > tutLook && Math.abs(U.wrapAngle(AB.cam.yaw - tutYaw)) > 0.35; } }),
+    step({ text: () => (isTouch() ? 'Foes! Tap to strike, again and again.' : 'Foes! Press J or click, again and again.'), at: () => (isTouch() ? '#ab-touch [data-t="attack"]' : null), wait: 20,
+      ready: () => playing() && AB.combat.inCombat, done: () => tutBlows >= 3 })
+  ];
+  function runTutorial(replay) {
+    tutFrom = tutYaw = null; tutBlows = 0;
+    TutorialKit.run(TUTORIAL, { replay, onDone: () => { tutQuiet = performance.now() + 25000; } });
+  }
+  // nobody falls while the tutorial is up
+  function guardTutorial() {
+    const on = TutorialKit.active() && AB.combat.inCombat && AB.state.screen === 'play';
+    if (on !== tutGod) { tutGod = on; AB.state.god = on; }
+  }
+
   function updateHints(dt) {
     if (!hintEl) return;
     if (hintT > 0) { hintT -= dt; if (hintT <= 0) hintEl.classList.remove('is-on'); return; }
@@ -1162,8 +1187,11 @@
       B.on('unit:downed', ({ unit }) => { if (unit && unit.side === 'party') toastQ.push({ text: first(unit.name) + ' is down. Stand beside ' + (unit.id === 'wren' ? 'Wren' : 'them') + ' to help them up.', kind: 'loss' }); });
       B.on('level:built', () => { abilKey = ''; touchKey = ''; });
       // first-time hints and auto-pause when the page is hidden
-      B.on('screen', ({ name }) => { if (name === 'play' && AB.state.run) hint('move'); });
-      B.on('combat:start', () => { hint('fight'); });
+      TutorialKit.init({ key: 'ashbearer_v3_tutorial', lang: 'en', sfx: () => B.emit('ui:click', { act: 'tutorial' }), theme: {
+        font: "'Alegreya', Georgia, serif", bg: 'rgba(14, 19, 26, 0.94)', ink: '#e8e2cf', accent: '#d6b25e', on: '#1a1408', line: '1px solid rgba(232, 226, 207, 0.35)', radius: '10px' } });
+      const isNew = TutorialKit.isNew(!!AB.store.get('ashbearer_v3_save', null) || !!hintSeen.move);
+      B.on('screen', ({ name }) => { if (isNew && name === 'play' && AB.state.run && !AB.state.bot && !TutorialKit.seen() && !TutorialKit.active()) runTutorial(false); });
+      B.on('unit:action', ({ unit, slot, phase }) => { if (slot === 'attack' && phase === 'start' && unit === AB.combat.controlled() && TutorialKit.step() === 3) tutBlows++; });
       B.on('combat:end', ({ result }) => { if (result === 'won') { hint('switch'); } });
       B.on('telegraph', ({ threat }) => { if (threat && threat.side !== 'party') hint('telegraph'); });
       B.on('unit:downed', ({ unit }) => { if (unit && unit.side === 'party') hint('downed'); });
@@ -1192,7 +1220,7 @@
         if (whisperT > 0) { whisperT -= rdt; if (whisperT <= 0) whisperEl.classList.remove('is-on'); }
         if (bannerT > 0) { bannerT -= rdt; if (bannerT <= 0) bannerEl.classList.remove('is-on'); }
         if (flashT > 0) { flashT = Math.max(0, flashT - rdt); flashEl.style.opacity = (flashT * 1.6).toFixed(2); }
-        updateHints(rdt);
+        updateHints(rdt); guardTutorial();
       }, { phase: 'frame', order: AB.loop.ORDER.ui });
     },
     refresh() { dirty = true; },
