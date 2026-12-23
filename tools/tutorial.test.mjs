@@ -12,7 +12,7 @@ const toPlay = async (page, act) => {
 };
 export default {
   name: 'Ashbearer', orient: 'both',
-  start: page => toPlay(page, 'pick'),
+  start: async page => { await toPlay(page, 'pick'); await page.waitForFunction(() => { const v = document.querySelector('#tutorial-kit')?.shadowRoot.querySelector('.v'); return v && getComputedStyle(v).visibility === 'visible'; }); await page.waitForTimeout(4000); /* the bubble fades in: slow drawing here */ },
   startReturning: async page => { await page.waitForFunction(() => window.__ab && __ab.ready() && __ab.state().screen === 'title'); await page.waitForTimeout(500);
     await toPlay(page, await page.locator('.ab-screen [data-act="continue"]').count() ? 'continue' : 'pick'); },
   steps: [

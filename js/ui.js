@@ -1088,7 +1088,7 @@
   const calm = () => playing() && performance.now() - bannerAt > 3600;   // the land's name has faded
   const thumb = (x, y) => () => { const r = document.getElementById('ab-view').getBoundingClientRect(); return isTouch() ? { x: r.left + r.width * x, y: r.top + r.height * y, w: 0, h: 0 } : null; };
   // the bubble keeps clear of the faces, the road map, the pause button and the thumb buttons
-  const place = { get side() { return innerWidth > 640 && innerHeight > 520 && !isTouch() ? 'bottom' : 'top'; }, get gap() { return innerWidth <= 640 ? 188 : innerHeight <= 520 ? 62 : isTouch() ? 150 : 196; } };
+  const place = { get side() { return innerWidth > 640 && innerHeight > 520 && !isTouch() ? 'bottom' : 'top'; }, get gap() { return innerWidth <= 640 ? 188 : innerHeight <= 520 ? 62 : !isTouch() ? 196 : innerHeight > innerWidth ? 270 : 150; } };
   const step = (o) => Object.defineProperties(o, Object.getOwnPropertyDescriptors(place));
   const TUTORIAL = [
     step({ text: () => (isTouch() ? 'Drag on this side to walk. Follow the road.' : 'Walk with W A S D. Follow the road.'), at: thumb(0.24, 0.72), gesture: 'drag', wait: 20, ready: calm,
