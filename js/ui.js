@@ -1051,13 +1051,13 @@
   function updateToasts(dt) {
     for (const el of Array.from(toastsEl.children)) { el._t -= dt; if (el._t < 0.4) el.classList.add('is-out'); if (el._t <= 0) el.remove(); }
   }
-  let bannerT = 0;
+  let bannerT = 0, bannerAt = -1e9;
   function banner(title, sub, kind) {
     if (AB.loop.fastForwarding) return;
     bannerEl.dataset.kind = kind || 'zone';
     bannerEl.innerHTML = (sub ? '<span class="ab-label">' + esc(sub) + '</span>' : '') + '<b class="ab-display">' + esc(title) + '</b>';
     bannerEl.classList.remove('is-on'); void bannerEl.offsetWidth; bannerEl.classList.add('is-on');
-    bannerT = kind === 'victory' ? 3.2 : 3.6;
+    bannerT = kind === 'victory' ? 3.2 : 3.6; bannerAt = performance.now();
   }
   let whisperT = 0;
   let flashT = 0;
@@ -1085,7 +1085,7 @@
   // ---------------------------------------------------------------------------------- tutorial (first journey): walk, look, strike
   let tutQuiet = 0, tutFrom = null, tutYaw = null, tutLook = 0, tutBlows = 0, tutGod = false;
   const playing = () => AB.state.screen === 'play' && !!AB.state.run;
-  const calm = () => playing() && bannerT <= 0;   // the land's name has faded
+  const calm = () => playing() && performance.now() - bannerAt > 3600;   // the land's name has faded
   const thumb = (x, y) => () => { const r = document.getElementById('ab-view').getBoundingClientRect(); return isTouch() ? { x: r.left + r.width * x, y: r.top + r.height * y, w: 0, h: 0 } : null; };
   // the bubble keeps clear of the faces, the road map, the pause button and the thumb buttons
   const place = { get side() { return innerWidth > 640 && innerHeight > 520 && !isTouch() ? 'bottom' : 'top'; }, get gap() { return innerWidth <= 640 ? 188 : innerHeight <= 520 ? 62 : isTouch() ? 150 : 196; } };
