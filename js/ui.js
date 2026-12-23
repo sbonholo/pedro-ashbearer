@@ -1085,14 +1085,15 @@
   // ---------------------------------------------------------------------------------- tutorial (first journey): walk, look, strike
   let tutQuiet = 0, tutFrom = null, tutYaw = null, tutLook = 0, tutBlows = 0, tutGod = false;
   const playing = () => AB.state.screen === 'play' && !!AB.state.run;
+  const calm = () => playing() && bannerT <= 0;   // the land's name has faded
   const thumb = (x, y) => () => { const r = document.getElementById('ab-view').getBoundingClientRect(); return isTouch() ? { x: r.left + r.width * x, y: r.top + r.height * y, w: 0, h: 0 } : null; };
-  // the bubble keeps clear of the faces, the road map and the thumb buttons, like the hints
-  const place = { get side() { return innerWidth > 640 && innerHeight > 520 && !isTouch() ? 'bottom' : 'top'; }, get gap() { return innerWidth <= 640 ? 290 : innerHeight <= 520 ? 150 : isTouch() ? 210 : 196; } };
+  // the bubble keeps clear of the faces, the road map, the pause button and the thumb buttons
+  const place = { get side() { return innerWidth > 640 && innerHeight > 520 && !isTouch() ? 'bottom' : 'top'; }, get gap() { return innerWidth <= 640 ? 188 : innerHeight <= 520 ? 62 : isTouch() ? 150 : 196; } };
   const step = (o) => Object.defineProperties(o, Object.getOwnPropertyDescriptors(place));
   const TUTORIAL = [
-    step({ text: () => (isTouch() ? 'Drag on this side to walk. Follow the golden mark.' : 'Walk with W A S D. Follow the golden mark.'), at: thumb(0.24, 0.72), gesture: 'drag', wait: 20, ready: playing,
+    step({ text: () => (isTouch() ? 'Drag on this side to walk. Follow the road.' : 'Walk with W A S D. Follow the road.'), at: thumb(0.24, 0.72), gesture: 'drag', wait: 20, ready: calm,
       done: () => { const u = playing() && AB.combat.controlled(); if (!u) return false; tutFrom = tutFrom || { x: u.pos.x, z: u.pos.z }; return Math.hypot(u.pos.x - tutFrom.x, u.pos.z - tutFrom.z) > 5; } }),
-    step({ text: () => (isTouch() ? 'Drag on this side to look around.' : 'Drag the mouse to look around.'), at: thumb(0.7, 0.55), gesture: 'dragx', wait: 15, ready: playing,
+    step({ text: () => (isTouch() ? 'Drag on this side to look around.' : 'Drag the mouse to look around.'), at: thumb(0.7, 0.55), gesture: 'dragx', wait: 15, ready: calm,
       done: () => { if (!playing()) return false; if (tutYaw === null) { tutYaw = AB.cam.yaw; tutLook = AB.input.lastLookT; } return AB.input.lastLookT > tutLook && Math.abs(U.wrapAngle(AB.cam.yaw - tutYaw)) > 0.35; } }),
     step({ text: () => (isTouch() ? 'Foes! Tap to strike, again and again.' : 'Foes! Press J or click, again and again.'), at: () => (isTouch() ? '#ab-touch [data-t="attack"]' : null), wait: 20,
       ready: () => playing() && AB.combat.inCombat, done: () => tutBlows >= 3 })
